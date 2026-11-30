@@ -169,7 +169,7 @@ class WatchLogViewModel @Inject constructor(
             setState { copy(daemonOnline = online) }
             refreshPending()
         }
-        watches.observeEvents(id, userId, LIMIT).launchInScope { events ->
+        watches.observeEvents(id, userId).launchInScope { events ->
             setState { copy(events = if (events.isEmpty()) DataState.Empty() else DataState.Success(events)) }
             refreshPending()
         }
@@ -209,10 +209,6 @@ class WatchLogViewModel @Inject constructor(
     private suspend fun refreshPending() {
         val pending = currentState.daemonOnline && currentState.ruleId in watches.pending(userId)
         setState { copy(pending = pending) }
-    }
-
-    private companion object {
-        const val LIMIT = 500
     }
 }
 

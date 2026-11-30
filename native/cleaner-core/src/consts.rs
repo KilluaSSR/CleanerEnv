@@ -15,8 +15,6 @@ pub const LAST_APPLICATION_UID: u32 = 19_999;
 pub const AID_EXT_DATA_RW: u32 = 1078;
 pub const AID_MEDIA_RW: u32 = 1023;
 
-pub const MOUNT_LOG_LIMIT: u64 = 512 * 1024;
-
 pub const GALLERY_FOLDERS: [&str; 3] = ["DCIM", "Pictures", "Movies"];
 
 pub const MODULE_VERSION_CODE: u32 = 1;

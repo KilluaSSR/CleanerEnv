@@ -61,7 +61,7 @@ interface IsolatedStorageRepository {
 
     suspend fun analyze(packageName: String, userId: Int): List<FileEntry>
 
-    suspend fun media(packageName: String, userId: Int, limit: Int): List<FileEntry>
+    suspend fun media(packageName: String, userId: Int): List<FileEntry>
 
     suspend fun thumbnail(packageName: String, userId: Int, subPath: String, maxSizePx: Int): Bitmap?
 
@@ -83,7 +83,7 @@ interface WatchRepository {
 
     suspend fun deleteAll(rules: List<WatchRule>)
 
-    fun observeEvents(ruleId: String, userId: Int, limit: Int): Flow<List<WatchHit>>
+    fun observeEvents(ruleId: String, userId: Int): Flow<List<WatchHit>>
 
     suspend fun latestEvents(userId: Int): Map<String, WatchHit>
 
@@ -93,11 +93,11 @@ interface WatchRepository {
 }
 
 interface FileHistoryRepository {
-    fun observe(packageName: String?, userId: Int, limit: Int): Flow<List<FileEvent>>
+    fun observe(packageName: String?, userId: Int): Flow<List<FileEvent>>
 
     fun observeLatestPerApp(userId: Int): Flow<List<FileEvent>>
 
     suspend fun clear(packageName: String?, userId: Int)
 
-    suspend fun mountRecords(limit: Int): List<MountRecord>
+    suspend fun mountRecords(limit: Int = 0): List<MountRecord>
 }

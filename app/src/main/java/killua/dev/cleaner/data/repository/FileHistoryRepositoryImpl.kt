@@ -27,10 +27,10 @@ class FileHistoryRepositoryImpl @Inject constructor(
 
     private val invalidations = MutableStateFlow(0)
 
-    override fun observe(packageName: String?, userId: Int, limit: Int): Flow<List<FileEvent>> = live(
-        initial = { it.queryFileEvents(packageName, userId, limit) },
+    override fun observe(packageName: String?, userId: Int): Flow<List<FileEvent>> = live(
+        initial = { it.queryFileEvents(packageName, userId) },
         accepts = { it.userId == userId && (packageName == null || it.packageName == packageName) },
-        merge = { history, event -> (listOf(event) + history).take(limit) },
+        merge = { history, event -> listOf(event) + history },
     )
 
     override fun observeLatestPerApp(userId: Int): Flow<List<FileEvent>> = live(

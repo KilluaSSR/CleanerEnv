@@ -37,16 +37,8 @@ pub fn write_heartbeat(abi: &str) {
 
 pub fn append_mount_log(pid: i32, uid: u32, package: &str, ok: bool, message: &str) {
     ensure_run_dir();
-    let too_big = fs::metadata(consts::MOUNT_LOG_FILE)
-        .map(|m| m.len() > consts::MOUNT_LOG_LIMIT)
-        .unwrap_or(false);
     let mut options = OpenOptions::new();
-    options.create(true).mode(0o600);
-    if too_big {
-        options.write(true).truncate(true);
-    } else {
-        options.append(true);
-    }
+    options.create(true).append(true).mode(0o600);
     if let Ok(mut file) = options.open(consts::MOUNT_LOG_FILE) {
         let message: String = message.chars().filter(|c| *c != '\t' && *c != '\n').collect();
         let line = format!(

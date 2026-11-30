@@ -142,19 +142,15 @@ internal class WatchLogStore {
     fun record(event: WatchEventParcel) = synchronized(lock) {
         val file = file(event.ruleId, event.userId)
         file.parentFile?.mkdirs()
-        if (file.length() > MAX_BYTES) {
-            val lines = readLines(file)
-            file.writeText(lines.takeLast(lines.size / 2).joinToString(separator = "\n", postfix = "\n"))
-        }
         file.appendText("${event.occurredAtMs}\t${event.type}\t${event.subPath.replace('\n', ' ')}\n")
     }
 
     fun query(ruleId: String, userId: Int, limit: Int): List<WatchEventParcel> = synchronized(lock) {
         if (!WatchCodec.isValidId(ruleId)) return emptyList()
-        readLines(file(ruleId, userId))
+        val sorted = readLines(file(ruleId, userId))
             .mapNotNull { parse(it, ruleId, userId) }
             .sortedByDescending { it.occurredAtMs }
-            .take(limit.coerceIn(1, MAX_QUERY))
+        if (limit > 0) sorted.take(limit) else sorted
     }
 
     fun clear(ruleId: String?, userId: Int) {
@@ -182,9 +178,4 @@ internal class WatchLogStore {
     }
 
     private fun file(ruleId: String, userId: Int) = File("${IpcConstants.WATCH_LOG_DIR}/$userId/$ruleId.log")
-
-    private companion object {
-        const val MAX_BYTES = 512L * 1024
-        const val MAX_QUERY = 2_000
-    }
 }

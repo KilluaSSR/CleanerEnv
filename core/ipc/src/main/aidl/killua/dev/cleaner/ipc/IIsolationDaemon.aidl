@@ -23,7 +23,7 @@ interface IIsolationDaemon {
 
     List<FileEntryParcel> analyzeIsolated(String packageName, int userId) = 21;
 
-    List<FileEntryParcel> listIsolatedMedia(String packageName, int userId, int limit) = 22;
+    List<FileEntryParcel> listIsolatedMedia(String packageName, int userId) = 22;
 
     ParcelFileDescriptor openIsolated(String packageName, int userId, String subPath) = 23;
 
@@ -33,7 +33,7 @@ interface IIsolationDaemon {
 
     void setMonitorEnabled(boolean enabled) = 30;
 
-    List<FileEventParcel> queryFileEvents(String packageName, int userId, int limit) = 31;
+    List<FileEventParcel> queryFileEvents(String packageName, int userId) = 31;
 
     void clearFileEvents(String packageName, int userId) = 32;
 

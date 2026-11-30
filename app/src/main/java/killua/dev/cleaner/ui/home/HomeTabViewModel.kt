@@ -122,7 +122,7 @@ class HomeTabViewModel @Inject constructor(
             }
         }
         controller.observeRuntime().launchInScope { runtime ->
-            val mounts = if (runtime is RuntimeState.Connected) history.mountRecords(MOUNT_SUMMARY_LIMIT) else emptyList()
+            val mounts = if (runtime is RuntimeState.Connected) history.mountRecords() else emptyList()
             val status = runtime.toModuleStatus(controller.bundledModule())
             setState { copy(runtime = runtime, status = status, mounts = mounts) }
             refreshWatchStatus()
@@ -199,10 +199,6 @@ class HomeTabViewModel @Inject constructor(
         } finally {
             setState { copy(busy = false) }
         }
-    }
-
-    private companion object {
-        const val MOUNT_SUMMARY_LIMIT = 100
     }
 }
 

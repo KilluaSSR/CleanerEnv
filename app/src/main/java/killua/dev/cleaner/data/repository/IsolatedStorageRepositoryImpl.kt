@@ -30,8 +30,8 @@ class IsolatedStorageRepositoryImpl @Inject constructor(
     override suspend fun analyze(packageName: String, userId: Int): List<FileEntry> =
         daemonLink.call { it.analyzeIsolated(packageName, userId) }.orEmpty().map { it.toDomain() }
 
-    override suspend fun media(packageName: String, userId: Int, limit: Int): List<FileEntry> =
-        daemonLink.call { it.listIsolatedMedia(packageName, userId, limit) }.orEmpty().map { it.toDomain() }
+    override suspend fun media(packageName: String, userId: Int): List<FileEntry> =
+        daemonLink.call { it.listIsolatedMedia(packageName, userId) }.orEmpty().map { it.toDomain() }
 
     override suspend fun realFolders(userId: Int, subPath: String): List<String>? =
         localFolders(userId, subPath) ?: daemonLink.call { it.listRealFolders(userId, subPath) }

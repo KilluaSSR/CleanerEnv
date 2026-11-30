@@ -79,8 +79,8 @@ internal class IsolationDaemon : IIsolationDaemon.Stub() {
     override fun analyzeIsolated(packageName: String, userId: Int): List<FileEntryParcel> =
         storage.analyze(packageName, userId)
 
-    override fun listIsolatedMedia(packageName: String, userId: Int, limit: Int): List<FileEntryParcel> =
-        storage.media(packageName, userId, limit)
+    override fun listIsolatedMedia(packageName: String, userId: Int): List<FileEntryParcel> =
+        storage.media(packageName, userId)
 
     override fun openIsolated(packageName: String, userId: Int, subPath: String): ParcelFileDescriptor? =
         storage.open(packageName, userId, subPath)
@@ -92,8 +92,8 @@ internal class IsolationDaemon : IIsolationDaemon.Stub() {
         monitor.setEnabled(enabled, rules.all())
     }
 
-    override fun queryFileEvents(packageName: String?, userId: Int, limit: Int): List<FileEventParcel> =
-        history.query(packageName, userId, limit)
+    override fun queryFileEvents(packageName: String?, userId: Int): List<FileEventParcel> =
+        history.query(packageName, userId)
 
     override fun latestFileEvents(userId: Int): List<FileEventParcel> = history.latest(userId)
 

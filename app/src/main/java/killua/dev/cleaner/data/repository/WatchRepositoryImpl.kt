@@ -63,14 +63,14 @@ class WatchRepositoryImpl @Inject constructor(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observeEvents(ruleId: String, userId: Int, limit: Int): Flow<List<WatchHit>> = channelFlow {
+    override fun observeEvents(ruleId: String, userId: Int): Flow<List<WatchHit>> = channelFlow {
         combine(daemonLink.server, invalidations) { server, _ -> server }.collectLatest { server ->
             if (server == null) {
                 send(emptyList())
                 return@collectLatest
             }
             val events = ArrayDeque(
-                daemonLink.call { it.queryWatchEvents(ruleId, userId, limit) }.orEmpty().map { it.toDomain() },
+                daemonLink.call { it.queryWatchEvents(ruleId, userId, 0) }.orEmpty().map { it.toDomain() },
             )
             send(events.toList())
 
@@ -86,7 +86,6 @@ class WatchRepositoryImpl @Inject constructor(
             try {
                 for (parcel in incoming) {
                     events.addFirst(parcel.toDomain())
-                    while (events.size > limit) events.removeLast()
                     send(events.toList())
                 }
             } finally {

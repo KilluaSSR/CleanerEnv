@@ -47,10 +47,8 @@ internal class StatusReader {
 
     fun mountRecords(limit: Int): List<MountRecordParcel> {
         val lines = runCatching { File(IpcConstants.MOUNT_LOG_FILE).readLines() }.getOrDefault(emptyList())
-        return lines.asReversed().asSequence()
-            .mapNotNull(::parseMountLine)
-            .take(limit.coerceIn(1, 1000))
-            .toList()
+        val parsed = lines.asReversed().asSequence().mapNotNull(::parseMountLine)
+        return (if (limit > 0) parsed.take(limit) else parsed).toList()
     }
 
     private fun parseMountLine(line: String): MountRecordParcel? {

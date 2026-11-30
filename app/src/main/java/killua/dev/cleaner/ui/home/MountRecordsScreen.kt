@@ -100,12 +100,8 @@ class MountRecordsViewModel @Inject constructor(
 
     private suspend fun load() {
         if (!currentState.daemonOnline) return
-        val records = history.mountRecords(LIMIT).sortedByDescending { it.occurredAtMs }
+        val records = history.mountRecords().sortedByDescending { it.occurredAtMs }
         setState { copy(records = if (records.isEmpty()) DataState.Empty() else DataState.Success(records)) }
-    }
-
-    private companion object {
-        const val LIMIT = 500
     }
 }
 

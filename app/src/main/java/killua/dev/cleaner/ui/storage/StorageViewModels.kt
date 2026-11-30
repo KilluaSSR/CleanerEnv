@@ -82,14 +82,10 @@ abstract class StorageViewModel(
         val result = when (view) {
             StorageView.Browser -> storage.list(packageName, userId, currentState.subPath)
                 .sortedWith(compareByDescending<FileEntry> { it.isDirectory }.thenBy { it.name.lowercase() })
-            StorageView.Gallery -> storage.media(packageName, userId, MEDIA_LIMIT)
+            StorageView.Gallery -> storage.media(packageName, userId)
             StorageView.Analysis -> storage.analyze(packageName, userId).sortedByDescending { it.size }
         }
         setState { copy(entries = if (result.isEmpty()) DataState.Empty() else DataState.Success(result)) }
-    }
-
-    private companion object {
-        const val MEDIA_LIMIT = 500
     }
 }
 

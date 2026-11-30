@@ -261,7 +261,7 @@ class FileHistoryViewModel @Inject constructor(
     init {
         controller.observeConnected().launchInScope { setState { copy(daemonOnline = it) } }
         settings.flow(AppSettings.fileMonitor).launchInScope { setState { copy(monitorEnabled = it) } }
-        history.observe(currentState.packageName, userId, LIMIT).launchInScope { events ->
+        history.observe(currentState.packageName, userId).launchInScope { events ->
             setState { copy(events = if (events.isEmpty()) DataState.Empty() else DataState.Success(events)) }
         }
     }
@@ -279,10 +279,6 @@ class FileHistoryViewModel @Inject constructor(
             HistoryIntent.EnableMonitor -> settings.set(AppSettings.fileMonitor, true)
             HistoryIntent.Back -> navigator.navigateUp()
         }
-    }
-
-    private companion object {
-        const val LIMIT = 500
     }
 }
 

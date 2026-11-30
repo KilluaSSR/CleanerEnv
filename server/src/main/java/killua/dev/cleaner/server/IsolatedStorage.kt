@@ -43,10 +43,10 @@ internal class IsolatedStorage(private val rules: RuleStore) {
         }.sortedByDescending { it.size }
     }
 
-    fun media(packageName: String, userId: Int, limit: Int): List<FileEntryParcel> {
+    fun media(packageName: String, userId: Int): List<FileEntryParcel> {
         val root = root(packageName, userId) ?: return emptyList()
         val found = ArrayList<FileEntryParcel>()
-        walk(root, root, found, limit.coerceIn(1, 2000))
+        walk(root, root, found)
         return found.sortedByDescending { it.lastModified }
     }
 
@@ -58,13 +58,11 @@ internal class IsolatedStorage(private val rules: RuleStore) {
         }.getOrNull()
     }
 
-    private fun walk(root: File, dir: File, out: MutableList<FileEntryParcel>, limit: Int) {
-        if (out.size >= limit) return
+    private fun walk(root: File, dir: File, out: MutableList<FileEntryParcel>) {
         val children = dir.listFiles() ?: return
         for (child in children) {
-            if (out.size >= limit) return
             if (child.isDirectory) {
-                walk(root, child, out, limit)
+                walk(root, child, out)
             } else if (child.extension.lowercase() in imageExtensions) {
                 out.add(child.toEntry(root))
             }

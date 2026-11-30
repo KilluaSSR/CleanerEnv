@@ -11,12 +11,10 @@ internal class HistoryStore {
     fun record(event: FileEventParcel) = synchronized(lock) {
         val file = file(event.packageName, event.userId)
         file.parentFile?.mkdirs()
-        if (file.length() > MAX_BYTES) trim(file)
         file.appendText("${event.occurredAtMs}\t${event.type}\t${event.subPath.replace('\n', ' ')}\n")
     }
 
-    fun query(packageName: String?, userId: Int, limit: Int): List<FileEventParcel> = synchronized(lock) {
-        val cap = limit.coerceIn(1, 5000)
+    fun query(packageName: String?, userId: Int): List<FileEventParcel> = synchronized(lock) {
         val files = if (packageName != null) {
             listOf(file(packageName, userId))
         } else {
@@ -25,7 +23,7 @@ internal class HistoryStore {
         files.flatMap { file ->
             val pkg = file.name.removeSuffix(SUFFIX)
             readLines(file).mapNotNull { parse(it, pkg, userId) }
-        }.sortedByDescending { it.occurredAtMs }.take(cap)
+        }.sortedByDescending { it.occurredAtMs }
     }
 
     fun latest(userId: Int): List<FileEventParcel> = synchronized(lock) {
@@ -43,11 +41,6 @@ internal class HistoryStore {
                 File("${IpcConstants.HISTORY_DIR}/$userId").deleteRecursively()
             }
         }
-    }
-
-    private fun trim(file: File) {
-        val lines = readLines(file)
-        file.writeText(lines.takeLast(lines.size / 2).joinToString(separator = "\n", postfix = "\n"))
     }
 
     private fun readLines(file: File): List<String> =
@@ -71,6 +64,5 @@ internal class HistoryStore {
 
     private companion object {
         const val SUFFIX = ".log"
-        const val MAX_BYTES = 1L shl 20
     }
 }

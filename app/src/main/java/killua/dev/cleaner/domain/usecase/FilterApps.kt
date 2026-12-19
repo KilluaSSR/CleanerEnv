@@ -1,13 +1,14 @@
 package killua.dev.cleaner.domain.usecase
 
-import killua.dev.arsenal.material.components.application.AppQuery
-import killua.dev.arsenal.material.components.application.appLabelComparator
-import killua.dev.arsenal.material.components.application.appTextMatches
-import killua.dev.arsenal.material.components.application.applyAppQuery
+import javax.inject.Inject
+import killua.dev.arsenal.appmanager.AppQuery
+import killua.dev.arsenal.appmanager.AppSort
+import killua.dev.arsenal.appmanager.appLabelComparator
+import killua.dev.arsenal.appmanager.appTextMatches
+import killua.dev.arsenal.appmanager.applyAppQuery
 import killua.dev.cleaner.domain.model.AppEntry
 import killua.dev.cleaner.domain.model.AppFilter
 import killua.dev.cleaner.domain.model.AppScope
-import javax.inject.Inject
 
 /**
  * Builds this app's [AppQuery] from its own filter dimensions (scope, show-disabled,
@@ -25,8 +26,9 @@ class FilterApps @Inject constructor() {
                 { app -> filter.showDisabled || app.isEnabled },
                 { app -> !filter.onlyStorageApps || app.requestsStorage },
             ),
-            comparator = compareByDescending<AppEntry> { it.isolationEnabled }
-                .then(appLabelComparator { it.label }),
+            comparator = AppSort.PriorityFirst.comparator(appLabelComparator<AppEntry> { it.label }) {
+                it.isolationEnabled
+            },
         )
         return apps.applyAppQuery(query) { app, text ->
             appTextMatches(text, app.label, app.packageName)

@@ -20,6 +20,7 @@ class ListenerLeaseTest {
         val finish = CountDownLatch(1)
         val calls = mutableListOf<String>()
         val lease = ListenerLease(
+            io = Dispatchers.IO,
             register = {
                 entered.countDown()
                 check(finish.await(5, TimeUnit.SECONDS))
@@ -53,7 +54,7 @@ class ListenerLeaseTest {
     fun retryAndSubsequentSnapshotsShareOneRegistration() = runBlocking {
         var attempts = 0
         var releases = 0
-        val lease = ListenerLease({ check(++attempts > 1) }, { releases++ })
+        val lease = ListenerLease(Dispatchers.IO, { check(++attempts > 1) }, { releases++ })
         assertThrows(IllegalStateException::class.java) { lease.ensureRegistered() }
         repeat(20) { lease.ensureRegistered() }
         lease.close()

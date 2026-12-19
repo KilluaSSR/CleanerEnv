@@ -10,7 +10,7 @@ import killua.dev.arsenal.logging.ArsenalLog
 import killua.dev.cleaner.domain.model.RootAccess
 import killua.dev.cleaner.ipc.IIsolationDaemon
 import killua.dev.cleaner.ipc.IpcConstants
-import kotlinx.coroutines.Dispatchers
+import killua.dev.arsenal.core.coroutine.DispatcherProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +28,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Singleton
 class ServerConnection @Inject constructor(
+    internal val dispatchers: DispatcherProvider,
     @ApplicationContext private val context: Context,
     private val shell: RootShell,
 ) {
@@ -71,7 +72,7 @@ class ServerConnection @Inject constructor(
         _server.value = null
     }
 
-    suspend fun <T> call(block: (IIsolationDaemon) -> T): T? = withContext(Dispatchers.IO) {
+    suspend fun <T> call(block: (IIsolationDaemon) -> T): T? = withContext(dispatchers.io) {
         val service = _server.value ?: return@withContext null
         try {
             block(service)
@@ -87,7 +88,7 @@ class ServerConnection @Inject constructor(
     private suspend fun await(timeoutMs: Long): IIsolationDaemon? =
         withTimeoutOrNull(timeoutMs.milliseconds) { _server.filterNotNull().first() }
 
-    private suspend fun requestBinder(): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun requestBinder(): Boolean = withContext(dispatchers.io) {
         runCatching {
             LocalSocket().use { socket ->
                 socket.connect(LocalSocketAddress(IpcConstants.SERVER_SOCKET))

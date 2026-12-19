@@ -1,5 +1,6 @@
 package killua.dev.cleaner.data.backend
 
+import killua.dev.arsenal.core.coroutine.DefaultDispatcherProvider
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.cleaner.ipc.RuleFileCodec
 import kotlinx.coroutines.CancellationException
@@ -16,7 +17,7 @@ import org.junit.Test
 class RulePublicationTest {
     @Test
     fun `save cannot touch Room during a snapshot and cancellation releases the lock`() = runBlocking {
-        val writer = RuleFileWriter(RootShell())
+        val writer = RuleFileWriter(RootShell(DefaultDispatcherProvider()))
         val snapshot = launch(start = CoroutineStart.UNDISPATCHED) {
             writer.replaceAll(0) { awaitCancellation() }
         }

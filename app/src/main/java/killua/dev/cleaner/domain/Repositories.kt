@@ -1,6 +1,5 @@
 package killua.dev.cleaner.domain
 
-import android.graphics.Bitmap
 import killua.dev.arsenal.core.paging.PageLoader
 import killua.dev.cleaner.domain.model.AppEntry
 import killua.dev.cleaner.domain.model.AppRule
@@ -13,6 +12,7 @@ import killua.dev.cleaner.domain.model.RuntimeState
 import killua.dev.cleaner.domain.model.WatchHit
 import killua.dev.cleaner.domain.model.WatchRule
 import kotlinx.coroutines.flow.Flow
+import java.io.InputStream
 
 interface AppCatalog {
     fun observeApps(): Flow<List<AppEntry>>
@@ -64,7 +64,8 @@ interface IsolatedStorageRepository {
 
     fun media(packageName: String, userId: Int): Flow<PageLoader<FileEntry>>
 
-    suspend fun thumbnail(packageName: String, userId: Int, subPath: String, maxSizePx: Int): Bitmap?
+    /** Caller owns the returned Binder-backed stream and must close it. */
+    suspend fun openThumbnail(packageName: String, userId: Int, subPath: String): InputStream?
 
     suspend fun realFolders(userId: Int, subPath: String): List<String>?
 

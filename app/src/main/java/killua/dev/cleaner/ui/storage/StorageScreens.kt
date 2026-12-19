@@ -1,7 +1,7 @@
 package killua.dev.cleaner.ui.storage
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,12 +28,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -57,6 +55,7 @@ import killua.dev.arsenal.material.templates.scaffolds.ArsenalDetailScaffold
 import killua.dev.arsenal.material.templates.scaffolds.plus
 import killua.dev.arsenal.material.templates.settings.groupedItemShape
 import killua.dev.arsenal.material.templates.settings.itemPosition
+import killua.dev.arsenal.media.image.ArsenalImage
 import killua.dev.arsenal.navigation.annotation.NavDestination
 import killua.dev.cleaner.R
 import killua.dev.cleaner.domain.model.FileEntry
@@ -198,19 +197,23 @@ fun GalleryScreen(backStackEntry: NavBackStackEntry) {
 }
 
 @Composable
-private fun Thumbnail(entry: FileEntry, viewModel: StorageViewModel) {
+private fun Thumbnail(entry: FileEntry, viewModel: GalleryViewModel) {
     val sizePx = with(LocalDensity.current) { 160.dp.roundToPx() }
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, entry.subPath) {
-        value = viewModel.thumbnail(entry.subPath, sizePx)?.asImageBitmap()
-    }
+    val request = remember(viewModel, entry, sizePx) { viewModel.thumbnail(entry, sizePx) }
+    val background = MaterialTheme.colorScheme.surfaceContainerHighest
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = background,
         modifier = Modifier.aspectRatio(1f),
     ) {
-        bitmap?.let {
-            Image(bitmap = it, contentDescription = entry.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
+        ArsenalImage(
+            model = request,
+            contentDescription = entry.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+            placeholder = { Box(Modifier.fillMaxSize().background(background)) },
+            error = { Box(Modifier.fillMaxSize().background(background)) },
+        )
     }
 }
 

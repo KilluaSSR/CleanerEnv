@@ -71,6 +71,7 @@ dependencies {
     implementation(libs.arsenal.navigation.annotations)
     implementation(libs.arsenal.error)
     implementation(libs.arsenal.material)
+    implementation(libs.arsenal.media)
     implementation(libs.arsenal.permission)
     implementation(libs.arsenal.update)
     implementation(libs.arsenal.network)

@@ -1,7 +1,6 @@
 package killua.dev.cleaner.ui.settings
 
 import android.content.Context
-import android.os.Build
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
@@ -11,11 +10,9 @@ import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.rounded.AppShortcut
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.StopCircle
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -25,11 +22,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import killua.dev.arsenal.core.di.ApplicationScope
-import killua.dev.arsenal.core.gate.Gate
 import killua.dev.arsenal.data.settings.SettingsStore
 import killua.dev.arsenal.material.ArsenalTokens
 import killua.dev.arsenal.material.templates.scaffolds.ArsenalTabScaffold
 import killua.dev.arsenal.material.templates.scaffolds.plus
+import killua.dev.arsenal.material.templates.settings.AppearanceSettings
 import killua.dev.arsenal.material.templates.settings.ArsenalSettingsScreen
 import killua.dev.arsenal.material.templates.settings.SettingsAccent
 import killua.dev.arsenal.material.templates.settings.SettingsEntry
@@ -40,7 +37,6 @@ import killua.dev.arsenal.spi.annotation.SpiImpl
 import killua.dev.cleaner.BuildConfig
 import killua.dev.cleaner.R
 import killua.dev.cleaner.data.settings.AppSettings
-import killua.dev.cleaner.data.settings.ThemeMode
 import killua.dev.cleaner.domain.IsolationController
 import killua.dev.cleaner.domain.model.StorageLocation
 import killua.dev.cleaner.ui.components.labelRes
@@ -73,13 +69,10 @@ class ThemeSettingEntry @Inject constructor(@ApplicationContext private val cont
     override val screen = SCREEN
     override val group: String = context.getString(R.string.settings_group_appearance)
     override val order = 0
-    override fun model() = SettingsItemModel.Panel(
+    override fun model() = AppearanceSettings.themeMode(
         definition = AppSettings.themeMode,
         title = context.getString(R.string.settings_theme),
-        options = ThemeMode.entries,
         optionLabel = { context.getString(it.labelRes()) },
-        icon = Icons.Rounded.Palette,
-        accent = SettingsAccent.Primary,
     )
 }
 
@@ -88,13 +81,10 @@ class DynamicColorSettingEntry @Inject constructor(@ApplicationContext private v
     override val screen = SCREEN
     override val group: String = context.getString(R.string.settings_group_appearance)
     override val order = 1
-    override fun model() = SettingsItemModel.Switch(
+    override fun model() = AppearanceSettings.dynamicColor(
         definition = AppSettings.dynamicColor,
         title = context.getString(R.string.settings_dynamic_color),
         description = context.getString(R.string.settings_dynamic_color_description),
-        icon = Icons.Rounded.Wallpaper,
-        accent = SettingsAccent.Tertiary,
-        gate = Gate { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S },
     )
 }
 

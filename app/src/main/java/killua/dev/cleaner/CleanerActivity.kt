@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
+import killua.dev.arsenal.appmanager.auto.NewAppFeedback
 import killua.dev.arsenal.core.overlay.OverlayController
 import killua.dev.arsenal.core.transition.ArsenalSharedTransitionLayout
 import killua.dev.arsenal.data.settings.SettingsStore
@@ -33,8 +34,15 @@ class CleanerActivity : ComponentActivity() {
     @Inject
     lateinit var overlayController: OverlayController
 
+    @Inject
+    lateinit var newAppFeedback: NewAppFeedback
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        newAppFeedback.bind(
+            this, overlayController, R.string.new_app_failure,
+            R.string.new_app_retry, R.string.new_app_retry_unavailable,
+        )
         enableEdgeToEdge()
         setContent {
             val themeMode by settingsStore.state(AppSettings.themeMode).collectAsStateWithLifecycle()

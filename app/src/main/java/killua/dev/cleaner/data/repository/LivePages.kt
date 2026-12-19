@@ -7,7 +7,7 @@ import killua.dev.cleaner.ipc.FileEventParcel
 import killua.dev.cleaner.ipc.IFileEventListener
 import killua.dev.cleaner.ipc.IIsolationDaemon
 import killua.dev.cleaner.ipc.WatchEventParcel
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 // Paging loads run in a different coroutine from the flow that owns the listener.
 // Serialize the first load with disposal, including cancellation during Binder IPC.
 internal class ListenerLease(
+    private val io: CoroutineDispatcher,
     private val register: () -> Unit,
     private val unregister: () -> Unit,
 ) {
@@ -38,7 +39,7 @@ internal class ListenerLease(
         }
     }
 
-    suspend fun close() = withContext(NonCancellable + Dispatchers.IO) {
+    suspend fun close() = withContext(NonCancellable + io) {
         synchronized(this@ListenerLease) {
             if (!closed) {
                 closed = true
@@ -78,6 +79,7 @@ internal fun <T : Any> ServerConnection.snapshots(
         }
         val lease = listener?.let {
             ListenerLease(
+                io = dispatchers.io,
                 register = { service.registerFileEventListener(it) },
                 unregister = { service.unregisterFileEventListener(it) },
             )
@@ -89,7 +91,7 @@ internal fun <T : Any> ServerConnection.snapshots(
                 snapshot(service)
             }
             send(PageLoader { page, size ->
-                withContext(Dispatchers.IO) { reader.load(page, size) }
+                withContext(dispatchers.io) { reader.load(page, size) }
             })
         }
         try {

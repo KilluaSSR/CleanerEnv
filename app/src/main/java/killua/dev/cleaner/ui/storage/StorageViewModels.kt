@@ -1,11 +1,9 @@
 package killua.dev.cleaner.ui.storage
 
-import android.graphics.Bitmap
+import coil3.request.ImageRequest
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import killua.dev.arsenal.core.paging.PagingViewModel
-import killua.dev.cleaner.ui.components.bindSnapshots
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.arsenal.core.mvvm.UiEffect
 import killua.dev.arsenal.core.mvvm.UiIntent
@@ -76,9 +74,6 @@ abstract class StorageViewModel(
         }
     }
 
-    suspend fun thumbnail(subPath: String, sizePx: Int): Bitmap? =
-        storage.thumbnail(packageName, userId, subPath, sizePx)
-
     private suspend fun load() {
         if (!currentState.daemonOnline) return
         setState { copy(entries = DataState.Loading(entries.dataOrNull)) }
@@ -108,12 +103,16 @@ class GalleryViewModel @Inject constructor(
     storage: IsolatedStorageRepository,
     navigator: Navigator,
     controller: IsolationController,
+    private val thumbnails: IsolatedThumbnailRequests,
 ) : StorageViewModel(savedStateHandle, userId, StorageView.Gallery, storage, navigator, controller) {
+    fun thumbnail(entry: FileEntry, sizePx: Int): ImageRequest =
+        thumbnails.request(currentState.packageName, entry, sizePx)
+
     val media = pagingFlow(
         pageSize = IpcConstants.PAGE_SIZE,
         prefetchDistance = IpcConstants.PAGE_SIZE / 2,
         maxSize = IpcConstants.PAGE_SIZE * 10,
-        loader = storage.media(currentState.packageName, userId).bindSnapshots(viewModelScope, ::refresh),
+        loaders = storage.media(currentState.packageName, userId),
     )
 }
 

@@ -47,6 +47,7 @@ arsenal-navigation-processor = { group = "dev.killua.arsenal", name = "arsenal-n
 arsenal-gate-processor = { group = "dev.killua.arsenal", name = "arsenal-gate-processor", version.ref = "arsenal" }
 arsenal-error = { group = "dev.killua.arsenal", name = "arsenal-error", version.ref = "arsenal" }
 arsenal-material = { group = "dev.killua.arsenal", name = "arsenal-material", version.ref = "arsenal" }
+arsenal-media = { group = "dev.killua.arsenal", name = "arsenal-media", version.ref = "arsenal" }
 arsenal-notification = { group = "dev.killua.arsenal", name = "arsenal-notification", version.ref = "arsenal" }
 arsenal-update = { group = "dev.killua.arsenal", name = "arsenal-update", version.ref = "arsenal" }
 arsenal-network = { group = "dev.killua.arsenal", name = "arsenal-network", version.ref = "arsenal" }

@@ -1,10 +1,8 @@
 package killua.dev.cleaner.data.repository
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.system.Os
-import android.system.OsConstants
+import android.os.ParcelFileDescriptor
+import killua.dev.arsenal.core.coroutine.DispatcherProvider
 import killua.dev.arsenal.core.paging.PageLoader
 import kotlinx.coroutines.flow.Flow
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -14,9 +12,11 @@ import killua.dev.cleaner.data.toDomain
 import killua.dev.cleaner.domain.IsolatedStorageRepository
 import killua.dev.cleaner.domain.model.FileEntry
 import killua.dev.cleaner.ipc.RuleFileCodec
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,6 +24,7 @@ import javax.inject.Singleton
 class IsolatedStorageRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val daemonLink: ServerConnection,
+    private val dispatchers: DispatcherProvider,
 ) : IsolatedStorageRepository {
 
     override suspend fun list(packageName: String, userId: Int, subPath: String): List<FileEntry> =
@@ -47,7 +48,7 @@ class IsolatedStorageRepositoryImpl @Inject constructor(
             ?.map { it.name }
             ?.sortedWith(String.CASE_INSENSITIVE_ORDER)
 
-    private suspend fun localFolders(userId: Int, subPath: String): List<String>? = withContext(Dispatchers.IO) {
+    private suspend fun localFolders(userId: Int, subPath: String): List<String>? = withContext(dispatchers.io) {
         if (!context.hasAllFilesAccess()) return@withContext null
         val relative = if (subPath.isEmpty()) "" else RuleFileCodec.normalizeRelativePath(subPath) ?: return@withContext null
         if (APP_PRIVATE_DIRS.any { relative == it || relative.startsWith("$it/") }) return@withContext null
@@ -57,28 +58,17 @@ class IsolatedStorageRepositoryImpl @Inject constructor(
             ?.sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
 
-    override suspend fun thumbnail(packageName: String, userId: Int, subPath: String, maxSizePx: Int): Bitmap? {
-        val pfd = daemonLink.call { it.openIsolated(packageName, userId, subPath) } ?: return null
-        return withContext(Dispatchers.IO) {
-            pfd.use { descriptor ->
-                runCatching {
-                    val fd = descriptor.fileDescriptor
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFileDescriptor(fd, null, bounds)
-                    Os.lseek(fd, 0, OsConstants.SEEK_SET)
-                    val options = BitmapFactory.Options().apply {
-                        inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSizePx)
-                    }
-                    BitmapFactory.decodeFileDescriptor(fd, null, options)
-                }.getOrNull()
-            }
+    override suspend fun openThumbnail(packageName: String, userId: Int, subPath: String): InputStream? {
+        // call() changes dispatcher: cancellation may discard its return value after Binder opened the fd.
+        var pending: ParcelFileDescriptor? = null
+        try {
+            daemonLink.call { pending = it.openIsolated(packageName, userId, subPath) }
+            currentCoroutineContext().ensureActive()
+            val descriptor = pending ?: return null
+            return ParcelFileDescriptor.AutoCloseInputStream(descriptor).also { pending = null }
+        } finally {
+            pending?.close()
         }
-    }
-
-    private fun sampleSize(width: Int, height: Int, target: Int): Int {
-        var sample = 1
-        while (width / (sample * 2) >= target && height / (sample * 2) >= target) sample *= 2
-        return sample
     }
 
     private companion object {

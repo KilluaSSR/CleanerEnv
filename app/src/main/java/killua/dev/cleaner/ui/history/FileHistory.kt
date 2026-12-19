@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavBackStackEntry
 import androidx.paging.compose.collectAsLazyPagingItems
 import killua.dev.arsenal.core.paging.ArsenalLazyPagingColumn
@@ -47,7 +46,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import killua.dev.arsenal.core.paging.PagingViewModel
-import killua.dev.cleaner.ui.components.bindSnapshots
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.arsenal.core.mvvm.UiEffect
 import killua.dev.arsenal.core.mvvm.UiIntent
@@ -111,7 +109,7 @@ class FileMonitorViewModel @Inject constructor(
         pageSize = IpcConstants.PAGE_SIZE,
         prefetchDistance = IpcConstants.PAGE_SIZE / 2,
         maxSize = IpcConstants.PAGE_SIZE * 10,
-        loader = history.observeLatestPerApp(userId).bindSnapshots(viewModelScope, ::refresh),
+        loaders = history.observeLatestPerApp(userId),
     )
 
     init {
@@ -274,7 +272,7 @@ class FileHistoryViewModel @Inject constructor(
         pageSize = IpcConstants.PAGE_SIZE,
         prefetchDistance = IpcConstants.PAGE_SIZE / 2,
         maxSize = IpcConstants.PAGE_SIZE * 10,
-        loader = history.observe(currentState.packageName, userId).bindSnapshots(viewModelScope, ::refresh),
+        loaders = history.observe(currentState.packageName, userId),
     )
 
     init {

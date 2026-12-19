@@ -8,7 +8,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import killua.dev.arsenal.core.mvvm.BaseViewModel
 import killua.dev.arsenal.core.paging.PagingViewModel
-import killua.dev.cleaner.ui.components.bindSnapshots
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.arsenal.core.mvvm.UiEffect
 import killua.dev.arsenal.core.mvvm.UiIntent
@@ -166,9 +165,8 @@ class WatchLogViewModel @Inject constructor(
         pageSize = IpcConstants.PAGE_SIZE,
         prefetchDistance = IpcConstants.PAGE_SIZE / 2,
         maxSize = IpcConstants.PAGE_SIZE * 10,
-        loader = watches.observeEvents(currentState.ruleId, userId)
-            .onEach { if (currentState.pending) refreshPending() }
-            .bindSnapshots(viewModelScope, ::refresh),
+        loaders = watches.observeEvents(currentState.ruleId, userId)
+            .onEach { if (currentState.pending) refreshPending() },
     )
 
     init {

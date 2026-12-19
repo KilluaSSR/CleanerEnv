@@ -1,6 +1,8 @@
 package killua.dev.cleaner.ui.rules
 
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import killua.dev.arsenal.core.coroutine.DispatcherProvider
 import killua.dev.arsenal.core.mvvm.BaseViewModel
 import killua.dev.arsenal.core.mvvm.UiEffect
 import killua.dev.arsenal.core.mvvm.UiIntent
@@ -17,7 +19,7 @@ import killua.dev.cleaner.domain.model.AppScope
 import killua.dev.cleaner.domain.usecase.FilterApps
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import javax.inject.Inject
+import kotlinx.coroutines.flow.flowOn
 
 data class RulesState(
     val apps: DataState<List<AppEntry>> = DataState.Loading(),
@@ -41,6 +43,7 @@ class RulesViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val navigator: Navigator,
     filterApps: FilterApps,
+    dispatchers: DispatcherProvider,
 ) : BaseViewModel<RulesState, RulesIntent, RulesEffect>(RulesState()) {
 
     private val query = MutableStateFlow("")
@@ -54,7 +57,9 @@ class RulesViewModel @Inject constructor(
         ) { scope, showDisabled, onlyStorage, text -> AppFilter(scope, showDisabled, onlyStorage, text) }
 
         combine(catalog.observeApps(), filters) { apps, filter -> filter to filterApps(apps, filter) }
+            .flowOn(dispatchers.default)
             .launchInScope { (filter, apps) ->
+                if (filter.query != query.value) return@launchInScope
                 setState {
                     copy(filter = filter, apps = if (apps.isEmpty()) DataState.Empty() else DataState.Success(apps))
                 }

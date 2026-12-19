@@ -12,7 +12,7 @@ import killua.dev.cleaner.domain.model.RootAccess
 import killua.dev.cleaner.domain.model.RuntimeState
 import killua.dev.cleaner.ipc.ModuleProbe
 import killua.dev.cleaner.ipc.RuleFileCodec
-import kotlinx.coroutines.Dispatchers
+import killua.dev.arsenal.core.coroutine.DispatcherProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +29,7 @@ import javax.inject.Singleton
 
 @Singleton
 class IsolationControllerImpl @Inject constructor(
+    private val dispatchers: DispatcherProvider,
     @ApplicationContext private val context: Context,
     private val daemonLink: ServerConnection,
     private val shell: RootShell,
@@ -80,7 +81,7 @@ class IsolationControllerImpl @Inject constructor(
         return result.isSuccess && started
     }
 
-    override suspend fun bundledModule(): BundledModule? = bundled ?: withContext(Dispatchers.IO) {
+    override suspend fun bundledModule(): BundledModule? = bundled ?: withContext(dispatchers.io) {
         runCatching {
             ZipInputStream(context.assets.open(MODULE_ZIP)).use { zip ->
                 generateSequence { zip.nextEntry }.firstOrNull { it.name == MODULE_PROP }
@@ -108,7 +109,7 @@ class IsolationControllerImpl @Inject constructor(
 
     override suspend fun installModule(): Boolean {
         if (!ensureRoot()) return false
-        val zip = withContext(Dispatchers.IO) { extractModuleZip() } ?: return false
+        val zip = withContext(dispatchers.io) { extractModuleZip() } ?: return false
         val result = shell.run(installScript(zip.path), INSTALL_TIMEOUT_MS)
         zip.delete()
         if (!result.isSuccess) ArsenalLog.w(TAG, "module install exited ${result.exitCode}: ${result.stdout}")

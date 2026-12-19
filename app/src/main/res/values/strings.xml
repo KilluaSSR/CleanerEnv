@@ -151,7 +151,7 @@
     <string name="config_help">必读帮助</string>
     <string name="config_saved_restart">规则已保存，重启 %1$s 后生效</string>
     <string name="config_restart_failed">无法重启应用，请确认已授予 Root 权限</string>
-    <string name="config_saved_not_applied">规则已保存，授予 Root 权限后生效</string>
+    <string name="config_saved_not_applied">规则已保存，尚未生效。获得 Root 权限后将自动重试</string>
     <string name="folder_count_none">未设置</string>
     <string name="gallery_allowed_suffix"> · 允许访问相册</string>
     <plurals name="folder_count">
@@ -317,7 +317,7 @@
     <string name="watch_enabled">启用规则</string>
     <string name="watch_enabled_description">暂停后保留规则与记录</string>
     <string name="watch_save">保存</string>
-    <string name="watch_saved_not_applied">已保存，获得 Root 权限后生效</string>
+    <string name="watch_saved_not_applied">已保存，尚未生效。获得 Root 权限后将自动重试</string>
     <string name="watch_attribution_note">系统内核未启用 fanotify，只能记录何时发生了什么，无法得知是哪个应用执行的</string>
     <string name="watch_log_empty">暂无记录</string>
     <string name="watch_log_empty_message">规则命中后会在这里记录时间与路径</string>

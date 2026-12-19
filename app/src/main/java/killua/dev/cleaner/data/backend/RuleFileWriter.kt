@@ -1,5 +1,6 @@
 package killua.dev.cleaner.data.backend
 
+import killua.dev.cleaner.domain.model.RootAccess
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.cleaner.ipc.RuleFileCodec
 import killua.dev.cleaner.ipc.RuleParcel
@@ -9,17 +10,22 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class RuleFileWriter @Inject constructor(private val shell: RootShell) {
+class RuleFileWriter internal constructor(private val writeScript: suspend (String) -> Boolean) {
+    @Inject constructor(shell: RootShell) : this({ script ->
+        shell.access.value == RootAccess.Granted && shell.run(script).isSuccess
+    })
 
     // Acquire before touching Room so a delayed snapshot cannot overwrite a newer save.
     private val publication = Mutex()
 
-    suspend fun write(save: suspend () -> RuleParcel): Boolean = publication.withLock {
-        shell.run(RuleFileScript.write(listOf(save()))).isSuccess
-    }
+    internal suspend fun <T> serialized(block: suspend Session.() -> T): T =
+        publication.withLock { Session().block() }
 
-    suspend fun replaceAll(userId: Int, snapshot: suspend () -> List<RuleParcel>): Boolean = publication.withLock {
-        shell.run(RuleFileScript.replaceAll(userId, snapshot())).isSuccess
+    internal inner class Session {
+        suspend fun write(rule: RuleParcel): Boolean = writeScript(RuleFileScript.write(listOf(rule)))
+
+        suspend fun replaceAll(userId: Int, rules: List<RuleParcel>): Boolean =
+            writeScript(RuleFileScript.replaceAll(userId, rules))
     }
 }
 

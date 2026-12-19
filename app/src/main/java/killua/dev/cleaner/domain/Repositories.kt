@@ -12,6 +12,7 @@ import killua.dev.cleaner.domain.model.RuntimeState
 import killua.dev.cleaner.domain.model.WatchHit
 import killua.dev.cleaner.domain.model.WatchRule
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import java.io.InputStream
 
 interface AppCatalog {
@@ -22,7 +23,13 @@ interface AppCatalog {
     suspend fun appOf(packageName: String): AppEntry?
 }
 
+enum class Publication { Unchanged, Published, Pending }
+
+data class RuleUpdate(val rule: AppRule, val publication: Publication)
+
 interface RuleRepository {
+    val pendingPublications: StateFlow<Set<Int>>
+
     fun observeAll(userId: Int): Flow<List<AppRule>>
 
     fun observeRule(packageName: String, userId: Int): Flow<AppRule>
@@ -30,7 +37,13 @@ interface RuleRepository {
     suspend fun get(packageName: String, userId: Int): AppRule
 
 
-    suspend fun save(rule: AppRule): Boolean
+    /** Null means no row exists, including on first install. Identity must not change. */
+    suspend fun update(packageName: String, userId: Int, transform: (AppRule?) -> AppRule): RuleUpdate
+
+    /** Publish from Room without modifying the saved rule. Null means no saved configuration. */
+    suspend fun republish(packageName: String, userId: Int): RuleUpdate?
+
+    suspend fun publish(userId: Int): Boolean
 }
 
 interface IsolationController {
@@ -73,6 +86,10 @@ interface IsolatedStorageRepository {
 }
 
 interface WatchRepository {
+    val pendingPublications: StateFlow<Set<Int>>
+
+    suspend fun publish(userId: Int): Boolean
+
     fun observeRules(userId: Int): Flow<List<WatchRule>>
 
     suspend fun get(id: String): WatchRule?
@@ -80,6 +97,8 @@ interface WatchRepository {
     suspend fun save(rule: WatchRule): Boolean
 
     suspend fun saveAll(rules: List<WatchRule>): Boolean
+
+    suspend fun setEnabled(userId: Int, ids: Set<String>, enabled: Boolean): Pair<Int, Boolean>
 
     suspend fun delete(rule: WatchRule)
 

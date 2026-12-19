@@ -1,5 +1,6 @@
 package killua.dev.cleaner.data.backend
 
+import killua.dev.cleaner.domain.model.RootAccess
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.cleaner.ipc.WatchCodec
 import killua.dev.cleaner.ipc.WatchSpec
@@ -10,7 +11,7 @@ import javax.inject.Singleton
 class WatchFileWriter @Inject constructor(private val shell: RootShell) {
 
     suspend fun write(userId: Int, specs: List<WatchSpec>): Boolean =
-        shell.run(WatchFileScript.write(userId, specs)).isSuccess
+        shell.access.value == RootAccess.Granted && shell.run(WatchFileScript.write(userId, specs)).isSuccess
 }
 
 internal object WatchFileScript {

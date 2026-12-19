@@ -59,8 +59,8 @@ class RulesViewModel @Inject constructor(
         combine(catalog.observeApps(), filters) { apps, filter -> filter to filterApps(apps, filter) }
             .flowOn(dispatchers.default)
             .launchInScope { (filter, apps) ->
-                if (filter.query != query.value) return@launchInScope
                 setState {
+                    if (filter.query != this.filter.query) return@setState this
                     copy(filter = filter, apps = if (apps.isEmpty()) DataState.Empty() else DataState.Success(apps))
                 }
             }
@@ -72,8 +72,8 @@ class RulesViewModel @Inject constructor(
             is RulesIntent.SetShowDisabled -> settings.set(AppSettings.rulesShowDisabled, intent.enabled)
             is RulesIntent.SetOnlyStorage -> settings.set(AppSettings.rulesOnlyStorage, intent.enabled)
             is RulesIntent.Search -> {
-                query.value = intent.query
                 setState { copy(filter = filter.copy(query = intent.query)) }
+                query.value = intent.query
             }
             is RulesIntent.OpenApp -> navigator.navigate(GeneratedRoutes.appConfigScreen(intent.packageName))
             RulesIntent.Refresh -> catalog.refresh()

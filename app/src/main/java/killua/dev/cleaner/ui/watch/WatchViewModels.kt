@@ -185,7 +185,8 @@ class WatchLogViewModel @Inject constructor(
         when (intent) {
             WatchLogIntent.RefreshPending -> refreshPending()
             is WatchLogIntent.SetEnabled -> currentState.rule?.let { rule ->
-                if (!watches.save(rule.copy(enabled = intent.enabled))) {
+                val (_, published) = watches.setEnabled(userId, setOf(rule.id), intent.enabled)
+                if (!published) {
                     overlay.snackbar(context.getString(R.string.watch_saved_not_applied))
                 }
             }
@@ -273,12 +274,11 @@ class WatchRulesViewModel @Inject constructor(
             }
             WatchRulesIntent.ClearSelection -> endSelection()
             is WatchRulesIntent.SetSelectedEnabled -> {
-                val changed = selectedRules().filter { it.enabled != intent.enabled }.map { it.copy(enabled = intent.enabled) }
-                val published = watches.saveAll(changed)
+                val (changed, published) = watches.setEnabled(userId, currentState.selected, intent.enabled)
                 endSelection()
                 overlay.snackbar(
                     message = if (published) {
-                        context.getString(R.string.watch_batch_updated, changed.size)
+                        context.getString(R.string.watch_batch_updated, changed)
                     } else {
                         context.getString(R.string.watch_saved_not_applied)
                     },

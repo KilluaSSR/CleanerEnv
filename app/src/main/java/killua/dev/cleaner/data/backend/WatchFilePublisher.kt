@@ -1,13 +1,10 @@
 package killua.dev.cleaner.data.backend
 
 import killua.dev.arsenal.core.di.ApplicationScope
-import killua.dev.arsenal.logging.ArsenalLog
-import killua.dev.cleaner.data.repository.WatchRepositoryImpl
 import killua.dev.cleaner.di.CurrentUser
-import killua.dev.cleaner.domain.model.RootAccess
+import killua.dev.cleaner.domain.WatchRepository
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -18,21 +15,14 @@ class WatchFilePublisher @Inject constructor(
     @ApplicationScope private val scope: CoroutineScope,
     @CurrentUser private val userId: Int,
     private val shell: RootShell,
-    private val watches: WatchRepositoryImpl,
+    private val watches: WatchRepository,
 ) {
     private val started = AtomicBoolean(false)
 
     fun start() {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
-            shell.access
-                .filter { it == RootAccess.Granted }
-                .distinctUntilChanged()
-                .collect { if (!watches.publish(userId)) ArsenalLog.w(TAG, "could not publish watch rules") }
+            publishSnapshots(userId, shell.access, flowOf(Unit), watches.pendingPublications, watches::publish)
         }
-    }
-
-    private companion object {
-        const val TAG = "WatchFilePublisher"
     }
 }

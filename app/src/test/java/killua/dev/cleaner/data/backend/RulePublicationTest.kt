@@ -1,29 +1,64 @@
 package killua.dev.cleaner.data.backend
 
-import killua.dev.arsenal.core.coroutine.DefaultDispatcherProvider
+import killua.dev.cleaner.domain.model.RootAccess
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.cleaner.ipc.RuleFileCodec
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RulePublicationTest {
     @Test
+    fun `pending users retry without waiting for another grant`() = runBlocking {
+        withTimeout(5_000) {
+            val pending = MutableStateFlow<Set<Int>>(emptySet())
+            val started = CompletableDeferred<Unit>()
+            val retried = CompletableDeferred<Int>()
+            val publisher = launch {
+                publishSnapshots(0, MutableStateFlow(RootAccess.Granted), flowOf(Unit), pending) { id ->
+                    if (id == 0) started.complete(Unit) else retried.complete(id)
+                    true
+                }
+            }
+            started.await()
+            pending.value = setOf(10)
+            assertEquals(10, retried.await())
+            publisher.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun `both snapshot publishers fire again after denial with unchanged settings`() = runBlocking {
+        val grants = flowOf(
+            RootAccess.Unknown, RootAccess.Granted, RootAccess.Granted,
+            RootAccess.Denied, RootAccess.Granted,
+        )
+        assertEquals(2, publicationTriggers(grants, flowOf(Unit)).toList().size)
+        assertEquals(2, publicationTriggers(grants, flowOf("same location")).toList().size)
+        assertTrue(publicationTriggers(flowOf(RootAccess.Denied), flowOf(1, 2)).toList().isEmpty())
+    }
+
+    @Test
     fun `save cannot touch Room during a snapshot and cancellation releases the lock`() = runBlocking {
-        val writer = RuleFileWriter(RootShell(DefaultDispatcherProvider()))
+        val writer = RuleFileWriter { error("No file writes expected") }
         val snapshot = launch(start = CoroutineStart.UNDISPATCHED) {
-            writer.replaceAll(0) { awaitCancellation() }
+            writer.serialized { awaitCancellation() }
         }
         var saving = false
         val save = launch(start = CoroutineStart.UNDISPATCHED) {
-            writer.write {
+            writer.serialized {
                 saving = true
                 throw CancellationException("Stop before invoking the root shell")
             }

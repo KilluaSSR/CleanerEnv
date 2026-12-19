@@ -18,6 +18,7 @@ import killua.dev.cleaner.data.settings.AppSettings
 import killua.dev.cleaner.di.CurrentUser
 import killua.dev.cleaner.domain.AppCatalog
 import killua.dev.cleaner.domain.IsolationController
+import killua.dev.cleaner.domain.Publication
 import killua.dev.cleaner.domain.RuleRepository
 import killua.dev.cleaner.domain.model.AccessibleFolder
 import killua.dev.cleaner.domain.model.AppEntry
@@ -51,6 +52,7 @@ sealed interface AppRuleIntent : UiIntent {
     data class AddShared(val packageName: String, val path: String) : AppRuleIntent
     data class RemoveShared(val folder: SharedFolder) : AppRuleIntent
     data object Restart : AppRuleIntent
+    data object RetryPublication : AppRuleIntent
     data object Reset : AppRuleIntent
     data object ConfirmReset : AppRuleIntent
     data object OpenAppInfo : AppRuleIntent
@@ -119,6 +121,9 @@ class AppRuleViewModel @Inject constructor(
             }
             is AppRuleIntent.RemoveShared -> edit { copy(sharedFolders = sharedFolders - intent.folder) }
             AppRuleIntent.Restart -> restart()
+            AppRuleIntent.RetryPublication -> rules.republish(packageName, userId)?.let {
+                if (it.publication == Publication.Pending) showPending() else suggestRestart()
+            }
             AppRuleIntent.Reset -> overlay.dialog(
                 title = context.getString(R.string.config_reset_title),
                 message = context.getString(R.string.config_reset_message),
@@ -134,14 +139,22 @@ class AppRuleViewModel @Inject constructor(
     }
 
     private suspend fun edit(alwaysRestart: Boolean = false, transform: AppRule.() -> AppRule) {
-        val current = rules.get(packageName, userId)
-        val updated = current.transform()
-        if (updated == current) return
-        val applied = rules.save(updated)
-        when {
-            !applied -> overlay.snackbar(context.getString(R.string.config_saved_not_applied))
-            alwaysRestart || updated.enabled -> suggestRestart()
+        val result = rules.update(packageName, userId) { saved ->
+            (saved ?: AppRule.empty(packageName, userId)).transform()
         }
+        when (result.publication) {
+            Publication.Unchanged -> Unit
+            Publication.Pending -> showPending()
+            Publication.Published -> if (alwaysRestart || result.rule.enabled) suggestRestart()
+        }
+    }
+
+    private fun showPending() {
+        overlay.snackbar(
+            message = context.getString(R.string.config_saved_not_applied),
+            actionLabel = context.getString(R.string.action_retry),
+            onAction = { dispatch(AppRuleIntent.RetryPublication) },
+        )
     }
 
     private fun validPath(raw: String): String? {

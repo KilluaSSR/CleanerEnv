@@ -3,17 +3,24 @@ package killua.dev.cleaner.data.backend
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.cleaner.ipc.RuleFileCodec
 import killua.dev.cleaner.ipc.RuleParcel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class RuleFileWriter @Inject constructor(private val shell: RootShell) {
 
-    suspend fun write(rules: List<RuleParcel>): Boolean =
-        rules.isEmpty() || shell.run(RuleFileScript.write(rules)).isSuccess
+    // Acquire before touching Room so a delayed snapshot cannot overwrite a newer save.
+    private val publication = Mutex()
 
-    suspend fun replaceAll(userId: Int, rules: List<RuleParcel>): Boolean =
-        shell.run(RuleFileScript.replaceAll(userId, rules)).isSuccess
+    suspend fun write(save: suspend () -> RuleParcel): Boolean = publication.withLock {
+        shell.run(RuleFileScript.write(listOf(save()))).isSuccess
+    }
+
+    suspend fun replaceAll(userId: Int, snapshot: suspend () -> List<RuleParcel>): Boolean = publication.withLock {
+        shell.run(RuleFileScript.replaceAll(userId, snapshot())).isSuccess
+    }
 }
 
 internal object RuleFileScript {
@@ -54,11 +61,17 @@ internal object RuleFileScript {
     private fun StringBuilder.appendRule(rule: RuleParcel) {
         require(RuleFileCodec.isValidPackageName(rule.packageName)) { "invalid package ${rule.packageName}" }
         val target = IpcConstants.ruleFile(rule.userId, rule.packageName)
-        appendLine("cat > '$target.tmp' <<'$END_MARKER'")
-        append(RuleFileCodec.encode(rule).trimEnd('\n'))
-        appendLine()
-        appendLine(END_MARKER)
-        appendLine("chmod 600 '$target.tmp'")
-        appendLine("mv -f '$target.tmp' '$target'")
+        appendAtomicWrite(target, RuleFileCodec.encode(rule), END_MARKER)
     }
+}
+
+internal fun StringBuilder.appendAtomicWrite(target: String, content: String, marker: String) {
+    appendLine("tmp=\$(mktemp '$target.tmp.XXXXXX')")
+    appendLine("trap 'rm -f \"\$tmp\"' EXIT")
+    appendLine("cat > \"\$tmp\" <<'$marker'")
+    append(content)
+    appendLine(marker)
+    appendLine("chmod 600 \"\$tmp\"")
+    appendLine("mv -f \"\$tmp\" '$target'")
+    appendLine("trap - EXIT")
 }

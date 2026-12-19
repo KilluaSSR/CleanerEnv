@@ -6,45 +6,16 @@ import java.io.File
 
 internal class HistoryStore {
 
-    private val lock = Any()
+    private val logs = EventLogs(File(IpcConstants.HISTORY_DIR), ::parse)
 
-    fun record(event: FileEventParcel) = synchronized(lock) {
-        val file = file(event.packageName, event.userId)
-        file.parentFile?.mkdirs()
-        file.appendText("${event.occurredAtMs}\t${event.type}\t${event.subPath.replace('\n', ' ')}\n")
-    }
+    fun record(event: FileEventParcel) =
+        logs.append(event.packageName, event.userId, event.occurredAtMs, event.type, event.subPath)
 
-    fun query(packageName: String?, userId: Int): List<FileEventParcel> = synchronized(lock) {
-        val files = if (packageName != null) {
-            listOf(file(packageName, userId))
-        } else {
-            File("${IpcConstants.HISTORY_DIR}/$userId").listFiles()?.toList().orEmpty()
-        }
-        files.flatMap { file ->
-            val pkg = file.name.removeSuffix(SUFFIX)
-            readLines(file).mapNotNull { parse(it, pkg, userId) }
-        }.sortedByDescending { it.occurredAtMs }
-    }
+    fun query(packageName: String, userId: Int) = logs.snapshot(packageName, userId)
 
-    fun latest(userId: Int): List<FileEventParcel> = synchronized(lock) {
-        File("${IpcConstants.HISTORY_DIR}/$userId").listFiles()?.mapNotNull { file ->
-            val pkg = file.name.removeSuffix(SUFFIX)
-            readLines(file).asReversed().firstNotNullOfOrNull { parse(it, pkg, userId) }
-        }.orEmpty().sortedByDescending { it.occurredAtMs }
-    }
+    fun latest(userId: Int) = logs.latest(userId).sortedByDescending { it.occurredAtMs }.pages()
 
-    fun clear(packageName: String?, userId: Int) {
-        synchronized(lock) {
-            if (packageName != null) {
-                file(packageName, userId).delete()
-            } else {
-                File("${IpcConstants.HISTORY_DIR}/$userId").deleteRecursively()
-            }
-        }
-    }
-
-    private fun readLines(file: File): List<String> =
-        runCatching { file.readLines() }.getOrDefault(emptyList())
+    fun clear(packageName: String?, userId: Int) = logs.clear(packageName, userId)
 
     private fun parse(line: String, packageName: String, userId: Int): FileEventParcel? {
         val first = line.indexOf('\t')
@@ -57,12 +28,5 @@ internal class HistoryStore {
             subPath = line.substring(second + 1),
             type = line.substring(first + 1, second).toIntOrNull() ?: return null,
         )
-    }
-
-    private fun file(packageName: String, userId: Int) =
-        File("${IpcConstants.HISTORY_DIR}/$userId/$packageName$SUFFIX")
-
-    private companion object {
-        const val SUFFIX = ".log"
     }
 }

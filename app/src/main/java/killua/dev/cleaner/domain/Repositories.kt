@@ -1,6 +1,7 @@
 package killua.dev.cleaner.domain
 
 import android.graphics.Bitmap
+import killua.dev.arsenal.core.paging.PageLoader
 import killua.dev.cleaner.domain.model.AppEntry
 import killua.dev.cleaner.domain.model.AppRule
 import killua.dev.cleaner.domain.model.BundledModule
@@ -61,7 +62,7 @@ interface IsolatedStorageRepository {
 
     suspend fun analyze(packageName: String, userId: Int): List<FileEntry>
 
-    suspend fun media(packageName: String, userId: Int): List<FileEntry>
+    fun media(packageName: String, userId: Int): Flow<PageLoader<FileEntry>>
 
     suspend fun thumbnail(packageName: String, userId: Int, subPath: String, maxSizePx: Int): Bitmap?
 
@@ -83,7 +84,7 @@ interface WatchRepository {
 
     suspend fun deleteAll(rules: List<WatchRule>)
 
-    fun observeEvents(ruleId: String, userId: Int): Flow<List<WatchHit>>
+    fun observeEvents(ruleId: String, userId: Int): Flow<PageLoader<WatchHit>>
 
     suspend fun latestEvents(userId: Int): Map<String, WatchHit>
 
@@ -93,9 +94,9 @@ interface WatchRepository {
 }
 
 interface FileHistoryRepository {
-    fun observe(packageName: String?, userId: Int): Flow<List<FileEvent>>
+    fun observe(packageName: String, userId: Int): Flow<PageLoader<FileEvent>>
 
-    fun observeLatestPerApp(userId: Int): Flow<List<FileEvent>>
+    fun observeLatestPerApp(userId: Int): Flow<PageLoader<FileEvent>>
 
     suspend fun clear(packageName: String?, userId: Int)
 

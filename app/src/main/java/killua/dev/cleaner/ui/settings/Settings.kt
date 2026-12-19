@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.rounded.AppShortcut
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -113,10 +114,24 @@ class DefaultLocationSettingEntry @Inject constructor(@ApplicationContext privat
 }
 
 @SpiImpl
-class FileMonitorSettingEntry @Inject constructor(@ApplicationContext private val context: Context) : SettingsEntry {
+class IsolateNewAppsSettingEntry @Inject constructor(@ApplicationContext private val context: Context) : SettingsEntry {
     override val screen = SCREEN
     override val group: String = context.getString(R.string.settings_group_isolation)
     override val order = 11
+    override fun model() = SettingsItemModel.Switch(
+        definition = AppSettings.isolateNewApps,
+        title = context.getString(R.string.settings_isolate_new_apps),
+        description = context.getString(R.string.settings_isolate_new_apps_description),
+        icon = Icons.Rounded.AppShortcut,
+        accent = SettingsAccent.Primary,
+    )
+}
+
+@SpiImpl
+class FileMonitorSettingEntry @Inject constructor(@ApplicationContext private val context: Context) : SettingsEntry {
+    override val screen = SCREEN
+    override val group: String = context.getString(R.string.settings_group_isolation)
+    override val order = 12
     override fun model() = SettingsItemModel.Switch(
         definition = AppSettings.fileMonitor,
         title = context.getString(R.string.settings_file_monitor),
@@ -130,7 +145,7 @@ class FileMonitorSettingEntry @Inject constructor(@ApplicationContext private va
 class AutoStartSettingEntry @Inject constructor(@ApplicationContext private val context: Context) : SettingsEntry {
     override val screen = SCREEN
     override val group: String = context.getString(R.string.settings_group_isolation)
-    override val order = 12
+    override val order = 13
     override fun model() = SettingsItemModel.Switch(
         definition = AppSettings.autoStartServer,
         title = context.getString(R.string.settings_auto_start),

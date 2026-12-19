@@ -12,6 +12,7 @@ object AppSettings {
     val dynamicColor = boolSetting("dynamic_color", default = true)
 
     val defaultLocation = enumSetting("default_location", StorageLocation.DataFolder)
+    val isolateNewApps = boolSetting("isolate_new_apps", default = false)
 
     val fileMonitor = boolSetting("file_monitor", default = false)
 

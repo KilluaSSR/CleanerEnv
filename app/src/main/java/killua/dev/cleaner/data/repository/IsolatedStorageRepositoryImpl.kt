@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.system.Os
 import android.system.OsConstants
+import killua.dev.arsenal.core.paging.PageLoader
+import kotlinx.coroutines.flow.Flow
 import dagger.hilt.android.qualifiers.ApplicationContext
 import killua.dev.arsenal.permission.hasAllFilesAccess
 import killua.dev.cleaner.data.backend.ServerConnection
@@ -30,8 +32,11 @@ class IsolatedStorageRepositoryImpl @Inject constructor(
     override suspend fun analyze(packageName: String, userId: Int): List<FileEntry> =
         daemonLink.call { it.analyzeIsolated(packageName, userId) }.orEmpty().map { it.toDomain() }
 
-    override suspend fun media(packageName: String, userId: Int): List<FileEntry> =
-        daemonLink.call { it.listIsolatedMedia(packageName, userId) }.orEmpty().map { it.toDomain() }
+    override fun media(packageName: String, userId: Int): Flow<PageLoader<FileEntry>> =
+        daemonLink.snapshots { server ->
+            val pages = server.listIsolatedMedia(packageName, userId)
+            PageLoader { page, size -> pages.load(page * size, size).map { it.toDomain() } }
+        }
 
     override suspend fun realFolders(userId: Int, subPath: String): List<String>? =
         localFolders(userId, subPath) ?: daemonLink.call { it.listRealFolders(userId, subPath) }

@@ -5,24 +5,26 @@ import killua.dev.cleaner.ipc.FileEventParcel
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.cleaner.ipc.RuleParcel
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 internal class FileMonitor(
     private val history: HistoryStore,
     private val hub: DirectoryWatchHub,
     private val onEvent: (FileEventParcel) -> Unit,
 ) {
-    private val watchers = ConcurrentHashMap<String, RootObserver>()
+    // Guard observer ownership and directory subscriptions with the same lock.
+    private val watchers = mutableMapOf<String, RootObserver>()
 
     @Volatile
     var enabled: Boolean = false
         private set
 
+    @Synchronized
     fun setEnabled(value: Boolean, rules: List<RuleParcel>) {
         enabled = value
         if (value) sync(rules) else stopAll()
     }
 
+    @Synchronized
     fun sync(rules: List<RuleParcel>) {
         if (!enabled) return
         val wanted = rules.filter { it.enabled }.associate { rule ->
@@ -31,13 +33,17 @@ internal class FileMonitor(
         }
         (watchers.keys - wanted.keys).forEach { stop(it) }
         wanted.forEach { (id, watch) ->
-            if (!watchers.containsKey(id) && watch.root.isDirectory) {
-                val watcher = RootObserver(watch).also { it.startWatching() }
-                watchers[id] = watcher
-            }
+            val current = watchers[id]
+            val exists = watch.root.isDirectory
+            if (exists && current?.watch == watch) return@forEach
+            stop(id)
+            if (!exists) return@forEach
+            val watcher = RootObserver(id, watch)
+            if (watcher.startWatching()) watchers[id] = watcher
         }
     }
 
+    @Synchronized
     fun stopAll() {
         watchers.keys.toList().forEach(::stop)
     }
@@ -54,13 +60,17 @@ internal class FileMonitor(
 
     private data class Watch(val packageName: String, val userId: Int, val root: File)
 
-    private inner class RootObserver(private val watch: Watch) {
-        private val dirs = ConcurrentHashMap.newKeySet<File>()
-        private val lastModify = ConcurrentHashMap<String, Long>()
+    private inner class RootObserver(private val id: String, val watch: Watch) {
+        private val dirs = mutableSetOf<File>()
+        private val lastModify = mutableMapOf<String, Long>()
         private val listener = DirectoryWatchHub.Listener(::handle)
 
-        fun startWatching() {
+        fun startWatching(): Boolean {
+            // The root can disappear between sync's existence check and subscription.
+            if (!hub.subscribe(watch.root, listener)) return false
+            dirs.add(watch.root)
             watch.root.walkTopDown().filter { it.isDirectory }.forEach(::watchDir)
+            return true
         }
 
         fun stopWatching() {
@@ -73,31 +83,40 @@ internal class FileMonitor(
         }
 
         private fun handle(dir: File, event: Int, name: String) {
+            val parcel = synchronized(this@FileMonitor) {
+                // The hub may already have snapshotted this listener before stop().
+                if (watchers[id] !== this || dir !in dirs) return
+                prepareEvent(dir, event, name) ?: return
+            }
+            // Never hold the lifecycle lock across disk I/O or Binder callbacks.
+            history.record(parcel)
+            onEvent(parcel)
+        }
+
+        private fun prepareEvent(dir: File, event: Int, name: String): FileEventParcel? {
             if (event and DirectoryWatchHub.SELF_GONE != 0) {
-                dirs.remove(dir)
-                return
+                if (dir == watch.root) stop(id) else dirs.remove(dir)
+                return null
             }
             val target = File(dir, name)
             val isDir = event and DirectoryWatchHub.IS_DIR != 0
             val type = eventTypeOf(event, isDir)
-            if (type == 0) return
+            if (type == 0) return null
             if (type == IpcConstants.EVENT_MODIFY) {
                 val now = System.currentTimeMillis()
                 val last = lastModify[target.path]
-                if (last != null && now - last < MODIFY_WINDOW_MS) return
+                if (last != null && now - last < MODIFY_WINDOW_MS) return null
                 lastModify[target.path] = now
             }
             if (isDir && event and (FileObserver.CREATE or FileObserver.MOVED_TO) != 0) watchDir(target)
             val relative = target.relativeToOrSelf(watch.root).path
-            val parcel = FileEventParcel(
+            return FileEventParcel(
                 occurredAtMs = System.currentTimeMillis(),
                 packageName = watch.packageName,
                 userId = watch.userId,
                 subPath = relative,
                 type = type,
             )
-            history.record(parcel)
-            onEvent(parcel)
         }
     }
 }

@@ -1,7 +1,8 @@
 package killua.dev.cleaner.ipc
 
 object IpcConstants {
-    const val SERVER_VERSION = 1
+    const val SERVER_VERSION = 2
+    const val PAGE_SIZE = 24
 
     const val APPLICATION_ID = "killua.dev.cleaner"
 

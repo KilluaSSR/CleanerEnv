@@ -7,11 +7,13 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import killua.dev.arsenal.core.mvvm.BaseViewModel
+import killua.dev.arsenal.core.paging.PagingViewModel
+import killua.dev.cleaner.ui.components.bindSnapshots
+import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.arsenal.core.mvvm.UiEffect
 import killua.dev.arsenal.core.mvvm.UiIntent
 import killua.dev.arsenal.core.mvvm.UiState
 import killua.dev.arsenal.core.overlay.OverlayController
-import killua.dev.arsenal.core.state.DataState
 import killua.dev.arsenal.navigation.Navigator
 import killua.dev.arsenal.navigation.generated.GeneratedRoutes
 import killua.dev.cleaner.R
@@ -23,6 +25,7 @@ import killua.dev.cleaner.domain.model.WatchKind
 import killua.dev.cleaner.domain.model.WatchRule
 import killua.dev.cleaner.ipc.WatchCodec
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -132,10 +135,10 @@ data class WatchLogState(
     val rule: WatchRule? = null,
     val daemonOnline: Boolean = false,
     val pending: Boolean = false,
-    val events: DataState<List<WatchHit>> = DataState.Loading(),
 ) : UiState
 
 sealed interface WatchLogIntent : UiIntent {
+    data object RefreshPending : WatchLogIntent
     data class SetEnabled(val enabled: Boolean) : WatchLogIntent
     data object Edit : WatchLogIntent
     data object Clear : WatchLogIntent
@@ -156,9 +159,18 @@ class WatchLogViewModel @Inject constructor(
     private val navigator: Navigator,
     private val overlay: OverlayController,
     controller: IsolationController,
-) : BaseViewModel<WatchLogState, WatchLogIntent, WatchLogEffect>(
+) : PagingViewModel<WatchLogState, WatchLogIntent, WatchLogEffect>(
     WatchLogState(ruleId = savedStateHandle.get<String>(ARG_RULE_ID).orEmpty()),
 ) {
+    val events = pagingFlow(
+        pageSize = IpcConstants.PAGE_SIZE,
+        prefetchDistance = IpcConstants.PAGE_SIZE / 2,
+        maxSize = IpcConstants.PAGE_SIZE * 10,
+        loader = watches.observeEvents(currentState.ruleId, userId)
+            .onEach { if (currentState.pending) refreshPending() }
+            .bindSnapshots(viewModelScope, ::refresh),
+    )
+
     init {
         val id = currentState.ruleId
         watches.observeRules(userId).map { rules -> rules.firstOrNull { it.id == id } }.launchInScope { rule ->
@@ -169,14 +181,11 @@ class WatchLogViewModel @Inject constructor(
             setState { copy(daemonOnline = online) }
             refreshPending()
         }
-        watches.observeEvents(id, userId).launchInScope { events ->
-            setState { copy(events = if (events.isEmpty()) DataState.Empty() else DataState.Success(events)) }
-            refreshPending()
-        }
     }
 
     override suspend fun handleIntent(intent: WatchLogIntent) {
         when (intent) {
+            WatchLogIntent.RefreshPending -> refreshPending()
             is WatchLogIntent.SetEnabled -> currentState.rule?.let { rule ->
                 if (!watches.save(rule.copy(enabled = intent.enabled))) {
                     overlay.snackbar(context.getString(R.string.watch_saved_not_applied))

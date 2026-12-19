@@ -2,8 +2,11 @@ package killua.dev.cleaner.ui.storage
 
 import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import killua.dev.arsenal.core.mvvm.BaseViewModel
+import killua.dev.arsenal.core.paging.PagingViewModel
+import killua.dev.cleaner.ui.components.bindSnapshots
+import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.arsenal.core.mvvm.UiEffect
 import killua.dev.arsenal.core.mvvm.UiIntent
 import killua.dev.arsenal.core.mvvm.UiState
@@ -44,7 +47,7 @@ abstract class StorageViewModel(
     private val storage: IsolatedStorageRepository,
     private val navigator: Navigator,
     controller: IsolationController,
-) : BaseViewModel<StorageState, StorageIntent, StorageEffect>(
+) : PagingViewModel<StorageState, StorageIntent, StorageEffect>(
     StorageState(packageName = savedStateHandle.get<String>(AppRuleViewModel.ARG_PACKAGE).orEmpty()),
 ) {
     private val packageName = currentState.packageName
@@ -52,7 +55,7 @@ abstract class StorageViewModel(
     init {
         controller.observeConnected().launchInScope { daemonOnline ->
             setState { copy(daemonOnline = daemonOnline) }
-            if (daemonOnline) dispatch(StorageIntent.Reload)
+            if (daemonOnline && view != StorageView.Gallery) dispatch(StorageIntent.Reload)
         }
     }
 
@@ -82,7 +85,7 @@ abstract class StorageViewModel(
         val result = when (view) {
             StorageView.Browser -> storage.list(packageName, userId, currentState.subPath)
                 .sortedWith(compareByDescending<FileEntry> { it.isDirectory }.thenBy { it.name.lowercase() })
-            StorageView.Gallery -> storage.media(packageName, userId)
+            StorageView.Gallery -> return
             StorageView.Analysis -> storage.analyze(packageName, userId).sortedByDescending { it.size }
         }
         setState { copy(entries = if (result.isEmpty()) DataState.Empty() else DataState.Success(result)) }
@@ -105,7 +108,14 @@ class GalleryViewModel @Inject constructor(
     storage: IsolatedStorageRepository,
     navigator: Navigator,
     controller: IsolationController,
-) : StorageViewModel(savedStateHandle, userId, StorageView.Gallery, storage, navigator, controller)
+) : StorageViewModel(savedStateHandle, userId, StorageView.Gallery, storage, navigator, controller) {
+    val media = pagingFlow(
+        pageSize = IpcConstants.PAGE_SIZE,
+        prefetchDistance = IpcConstants.PAGE_SIZE / 2,
+        maxSize = IpcConstants.PAGE_SIZE * 10,
+        loader = storage.media(currentState.packageName, userId).bindSnapshots(viewModelScope, ::refresh),
+    )
+}
 
 @HiltViewModel
 class FolderAnalysisViewModel @Inject constructor(

@@ -246,6 +246,8 @@
     <string name="settings_dynamic_color_description">使用壁纸颜色（Android 12 及以上）</string>
     <string name="settings_group_isolation">隔离</string>
     <string name="settings_default_location">默认隔离存储空间位置</string>
+    <string name="settings_isolate_new_apps">对新应用默认开启存储空间隔离</string>
+    <string name="settings_isolate_new_apps_description">仅适用于新安装的第三方应用，同时开启“处理系统提供程序”和“允许访问相册”</string>
     <string name="settings_file_monitor">文件监控</string>
     <string name="settings_file_monitor_description">记录被隔离应用的文件操作</string>
     <string name="settings_auto_start">开机启动 Root 服务</string>

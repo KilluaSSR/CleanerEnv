@@ -137,32 +137,17 @@ internal class WatchEngine(
 }
 
 internal class WatchLogStore {
-    private val lock = Any()
+    private val logs = EventLogs(File(IpcConstants.WATCH_LOG_DIR), ::parse)
 
-    fun record(event: WatchEventParcel) = synchronized(lock) {
-        val file = file(event.ruleId, event.userId)
-        file.parentFile?.mkdirs()
-        file.appendText("${event.occurredAtMs}\t${event.type}\t${event.subPath.replace('\n', ' ')}\n")
-    }
+    fun record(event: WatchEventParcel) =
+        logs.append(event.ruleId, event.userId, event.occurredAtMs, event.type, event.subPath)
 
-    fun query(ruleId: String, userId: Int, limit: Int): List<WatchEventParcel> = synchronized(lock) {
-        if (!WatchCodec.isValidId(ruleId)) return emptyList()
-        val sorted = readLines(file(ruleId, userId))
-            .mapNotNull { parse(it, ruleId, userId) }
-            .sortedByDescending { it.occurredAtMs }
-        if (limit > 0) sorted.take(limit) else sorted
-    }
+    fun query(ruleId: String, userId: Int): Pages<WatchEventParcel> =
+        if (WatchCodec.isValidId(ruleId)) logs.snapshot(ruleId, userId) else emptyList<WatchEventParcel>().pages()
 
     fun clear(ruleId: String?, userId: Int) {
-        synchronized(lock) {
-            when {
-                ruleId == null -> File("${IpcConstants.WATCH_LOG_DIR}/$userId").deleteRecursively()
-                WatchCodec.isValidId(ruleId) -> file(ruleId, userId).delete()
-            }
-        }
+        if (ruleId == null || WatchCodec.isValidId(ruleId)) logs.clear(ruleId, userId)
     }
-
-    private fun readLines(file: File): List<String> = runCatching { file.readLines() }.getOrDefault(emptyList())
 
     private fun parse(line: String, ruleId: String, userId: Int): WatchEventParcel? {
         val first = line.indexOf('\t')
@@ -176,6 +161,4 @@ internal class WatchLogStore {
             type = line.substring(first + 1, second).toIntOrNull() ?: return null,
         )
     }
-
-    private fun file(ruleId: String, userId: Int) = File("${IpcConstants.WATCH_LOG_DIR}/$userId/$ruleId.log")
 }

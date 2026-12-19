@@ -1,0 +1,4 @@
+<resources>
+    <string name="paging_retry">加载失败，点击重试</string>
+    <string name="history_loaded_count">已加载 %1$d 条记录</string>
+</resources>

@@ -75,6 +75,6 @@ class WatchRuleTest {
         val script = WatchFileScript.write(10, listOf(rule(WatchKind.Folder, "x").toSpec()))
         val target = IpcConstants.watchFile(10)
         assertTrue(script.contains("rule-1\t1\t1\t1\tDownload\tx\n__CLEANER_WATCH_END__"))
-        assertTrue(script.trimEnd().endsWith("mv -f '$target.tmp' '$target'"))
+        assertTrue(script.trimEnd().endsWith("mv -f \"\$tmp\" '$target'\ntrap - EXIT"))
     }
 }

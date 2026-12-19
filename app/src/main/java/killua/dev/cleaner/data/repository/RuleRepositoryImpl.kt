@@ -33,9 +33,9 @@ class RuleRepositoryImpl @Inject constructor(
     override suspend fun get(packageName: String, userId: Int): AppRule =
         dao.get(packageName, userId)?.toDomain() ?: AppRule.empty(packageName, userId)
 
-    override suspend fun save(rule: AppRule): Boolean {
+    override suspend fun save(rule: AppRule): Boolean = files.write {
         dao.upsert(rule.toEntity(System.currentTimeMillis()))
         settings.awaitLoaded()
-        return files.write(listOf(rule.toParcel(settings.get(AppSettings.defaultLocation))))
+        rule.toParcel(settings.get(AppSettings.defaultLocation))
     }
 }

@@ -65,7 +65,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
-import killua.dev.arsenal.core.state.DataState
+import androidx.paging.compose.collectAsLazyPagingItems
+import killua.dev.arsenal.core.paging.ArsenalLazyPagingColumn
+import killua.dev.arsenal.material.templates.DefaultLoadMoreIndicator
+import killua.dev.cleaner.ui.components.RetryLoad
+import killua.dev.cleaner.ui.components.ServerRequiredView
 import killua.dev.arsenal.material.ArsenalTokens
 import killua.dev.arsenal.material.templates.basics.ArsenalGroupHeader
 import killua.dev.arsenal.material.templates.basics.ArsenalRowGroup
@@ -84,7 +88,6 @@ import killua.dev.cleaner.R
 import killua.dev.cleaner.domain.model.WatchHit
 import killua.dev.cleaner.domain.model.WatchKind
 import killua.dev.cleaner.domain.model.WatchRule
-import killua.dev.cleaner.ui.components.ServerRequiredView
 import killua.dev.cleaner.ui.components.labelRes
 import killua.dev.cleaner.ui.components.rememberFormattedTime
 import killua.dev.cleaner.ui.components.rememberRelativeTime
@@ -316,7 +319,11 @@ private fun FormField(
 fun WatchLogScreen(backStackEntry: NavBackStackEntry) {
     val viewModel: WatchLogViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val events = viewModel.events.collectAsLazyPagingItems()
     val rule = state.rule
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.dispatch(WatchLogIntent.RefreshPending)
+    }
 
     ArsenalDetailScaffold(backContentDescription = stringResource(R.string.action_back), 
         title = rule?.titleText().orEmpty(),
@@ -327,7 +334,7 @@ fun WatchLogScreen(backStackEntry: NavBackStackEntry) {
                 IconButton(onClick = { viewModel.dispatch(WatchLogIntent.Edit) }) {
                     Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.watch_edit))
                 }
-                if (state.daemonOnline && state.events is DataState.Success) {
+                if (state.daemonOnline && events.itemCount > 0) {
                     IconButton(onClick = { viewModel.dispatch(WatchLogIntent.Clear) }) {
                         Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.watch_clear))
                     }
@@ -342,13 +349,12 @@ fun WatchLogScreen(backStackEntry: NavBackStackEntry) {
             Box(Modifier.padding(padding)) { LoadingView() }
             return@ArsenalDetailScaffold
         }
-        val events = (state.events as? DataState.Success)?.data.orEmpty()
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = padding + PaddingValues(start = ArsenalTokens.spacing.md, end = ArsenalTokens.spacing.md, top = ArsenalTokens.spacing.sm, bottom = ArsenalTokens.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs),
+        Column(
+            Modifier.fillMaxSize().padding(padding)
+                .padding(horizontal = ArsenalTokens.spacing.md)
+                .padding(top = ArsenalTokens.spacing.sm, bottom = ArsenalTokens.spacing.lg),
         ) {
-            item(key = "enabled") {
+            val header: @Composable () -> Unit = {
                 SettingsSwitch(
                     title = stringResource(R.string.watch_enabled),
                     description = stringResource(R.string.watch_enabled_description),
@@ -359,9 +365,7 @@ fun WatchLogScreen(backStackEntry: NavBackStackEntry) {
                     shape = groupedItemShape(itemPosition(0, if (state.pending) 2 else 1)),
                     containerColor = ArsenalTokens.colors.surfaceBright,
                 )
-            }
-            if (state.pending) {
-                item(key = "pending") {
+                if (state.pending) {
                     SettingsItem(
                         title = stringResource(R.string.watch_status_pending),
                         description = stringResource(R.string.watch_log_pending),
@@ -372,20 +376,32 @@ fun WatchLogScreen(backStackEntry: NavBackStackEntry) {
                     )
                 }
             }
-            item(key = "gap") { Box(Modifier.padding(top = ArsenalTokens.spacing.md)) }
-            when {
-                !state.daemonOnline -> item(key = "offline") { ServerRequiredView() }
-                state.events is DataState.Loading -> item(key = "loading") { LoadingView() }
-                events.isEmpty() -> item(key = "empty") {
+            if (!state.daemonOnline || events.itemCount == 0) header()
+            if (!state.daemonOnline) {
+                ServerRequiredView()
+                return@Column
+            }
+            ArsenalLazyPagingColumn(
+                items = events,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs),
+                header = header,
+                refreshLoading = { if (events.itemCount == 0) LoadingView() },
+                refreshError = { _, retry -> RetryLoad(retry) },
+                prependLoading = { DefaultLoadMoreIndicator() },
+                prependError = { _, retry -> RetryLoad(retry) },
+                appendLoading = { DefaultLoadMoreIndicator() },
+                appendError = { _, retry -> RetryLoad(retry) },
+                empty = {
                     EmptyView(
                         icon = rule.kind.icon(),
                         title = stringResource(R.string.watch_log_empty),
                         message = stringResource(R.string.watch_log_empty_message),
                     )
-                }
-                else -> itemsIndexed(events, key = { index, event -> "${event.occurredAtMs}-$index" }) { index, event ->
-                    EventRow(event, groupedItemShape(itemPosition(index, events.size)))
-                }
+                },
+            ) { index, event ->
+                val shape = groupedItemShape(itemPosition(index, events.itemCount))
+                EventRow(event, shape)
             }
         }
     }

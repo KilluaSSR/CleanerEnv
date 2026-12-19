@@ -9,11 +9,13 @@ import android.os.RemoteCallbackList
 import killua.dev.cleaner.ipc.FileEntryParcel
 import killua.dev.cleaner.ipc.FileEventParcel
 import killua.dev.cleaner.ipc.IIsolationDaemon
+import killua.dev.cleaner.ipc.IFileEventPages
+import killua.dev.cleaner.ipc.IMediaPages
+import killua.dev.cleaner.ipc.IWatchEventPages
 import killua.dev.cleaner.ipc.IFileEventListener
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.cleaner.ipc.MountRecordParcel
 import killua.dev.cleaner.ipc.ServerStatusParcel
-import killua.dev.cleaner.ipc.WatchEventParcel
 
 internal class IsolationDaemon : IIsolationDaemon.Stub() {
 
@@ -79,8 +81,12 @@ internal class IsolationDaemon : IIsolationDaemon.Stub() {
     override fun analyzeIsolated(packageName: String, userId: Int): List<FileEntryParcel> =
         storage.analyze(packageName, userId)
 
-    override fun listIsolatedMedia(packageName: String, userId: Int): List<FileEntryParcel> =
-        storage.media(packageName, userId)
+    override fun listIsolatedMedia(packageName: String, userId: Int): IMediaPages {
+        val pages = storage.media(packageName, userId).pages()
+        return object : IMediaPages.Stub() {
+            override fun load(offset: Int, limit: Int) = pages.load(offset, limit)
+        }
+    }
 
     override fun openIsolated(packageName: String, userId: Int, subPath: String): ParcelFileDescriptor? =
         storage.open(packageName, userId, subPath)
@@ -92,10 +98,13 @@ internal class IsolationDaemon : IIsolationDaemon.Stub() {
         monitor.setEnabled(enabled, rules.all())
     }
 
-    override fun queryFileEvents(packageName: String?, userId: Int): List<FileEventParcel> =
-        history.query(packageName, userId)
+    override fun queryFileEvents(packageName: String, userId: Int) = history.query(packageName, userId).asBinderPages()
 
-    override fun latestFileEvents(userId: Int): List<FileEventParcel> = history.latest(userId)
+    override fun latestFileEvents(userId: Int) = history.latest(userId).asBinderPages()
+
+    private fun Pages<FileEventParcel>.asBinderPages(): IFileEventPages = object : IFileEventPages.Stub() {
+        override fun load(offset: Int, limit: Int) = this@asBinderPages.load(offset, limit)
+    }
 
     override fun clearFileEvents(packageName: String?, userId: Int) = history.clear(packageName, userId)
 
@@ -111,8 +120,12 @@ internal class IsolationDaemon : IIsolationDaemon.Stub() {
 
     override fun reloadWatches(userId: Int) = watches.load(userId)
 
-    override fun queryWatchEvents(ruleId: String, userId: Int, limit: Int): List<WatchEventParcel> =
-        watchLog.query(ruleId, userId, limit)
+    override fun queryWatchEvents(ruleId: String, userId: Int): IWatchEventPages {
+        val pages = watchLog.query(ruleId, userId)
+        return object : IWatchEventPages.Stub() {
+            override fun load(offset: Int, limit: Int) = pages.load(offset, limit)
+        }
+    }
 
     override fun clearWatchEvents(ruleId: String?, userId: Int) = watchLog.clear(ruleId, userId)
 

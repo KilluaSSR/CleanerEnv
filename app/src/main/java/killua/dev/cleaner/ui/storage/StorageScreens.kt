@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
@@ -44,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.paging.compose.collectAsLazyPagingItems
+import killua.dev.arsenal.core.paging.ArsenalLazyPagingVerticalGrid
+import killua.dev.arsenal.material.templates.DefaultLoadMoreIndicator
+import killua.dev.cleaner.ui.components.RetryLoad
 import killua.dev.arsenal.core.state.DataState
 import killua.dev.arsenal.material.ArsenalTokens
 import killua.dev.arsenal.material.components.loadingindicator.ArsenalLinearWavyProgressIndicator
@@ -163,24 +165,34 @@ private fun FileList(entries: List<FileEntry>, contentPadding: PaddingValues, on
 fun GalleryScreen(backStackEntry: NavBackStackEntry) {
     val viewModel: GalleryViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val media = viewModel.media.collectAsLazyPagingItems()
 
     ArsenalDetailScaffold(backContentDescription = stringResource(R.string.action_back), 
         title = stringResource(R.string.gallery_title),
         subtitle = rememberAppLabel(state.packageName),
         onBack = { viewModel.dispatch(StorageIntent.Back) },
     ) { padding ->
-        Box {
-            StorageBody(state, padding, Icons.Rounded.HideImage, stringResource(R.string.gallery_empty)) { media ->
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 112.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = padding + PaddingValues(ArsenalTokens.spacing.sm),
-                    horizontalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs),
-                ) {
-                    items(media, key = { it.subPath }) { entry -> Thumbnail(entry, viewModel) }
-                }
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            if (!state.daemonOnline) {
+                ServerRequiredView()
+                return@Box
             }
+            ArsenalLazyPagingVerticalGrid(
+                items = media,
+                columns = GridCells.Adaptive(minSize = 112.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(ArsenalTokens.spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs),
+                itemKey = { it.subPath },
+                refreshLoading = { LoadingView() },
+                refreshError = { _, retry -> RetryLoad(retry) },
+                prependLoading = { DefaultLoadMoreIndicator() },
+                prependError = { _, retry -> RetryLoad(retry) },
+                appendLoading = { DefaultLoadMoreIndicator() },
+                appendError = { _, retry -> RetryLoad(retry) },
+                empty = { EmptyView(icon = Icons.Rounded.HideImage, title = stringResource(R.string.gallery_empty)) },
+            ) { _, entry -> Thumbnail(entry, viewModel) }
         }
     }
 }

@@ -22,10 +22,6 @@ internal object WatchFileScript {
         appendLine("umask 077")
         appendLine("mkdir -p '${IpcConstants.WATCHES_DIR}'")
         appendLine("chmod 700 '${IpcConstants.DATA_DIR}' '${IpcConstants.WATCHES_DIR}'")
-        appendLine("cat > '$target.tmp' <<'$END_MARKER'")
-        append(WatchCodec.encode(specs))
-        appendLine(END_MARKER)
-        appendLine("chmod 600 '$target.tmp'")
-        appendLine("mv -f '$target.tmp' '$target'")
+        appendAtomicWrite(target, WatchCodec.encode(specs), END_MARKER)
     }
 }

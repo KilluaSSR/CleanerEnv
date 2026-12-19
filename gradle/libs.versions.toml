@@ -40,6 +40,7 @@ arsenal-spi-processor = { group = "dev.killua.arsenal", name = "arsenal-spi-proc
 arsenal-data = { group = "dev.killua.arsenal", name = "arsenal-data", version.ref = "arsenal" }
 arsenal-permission = { group = "dev.killua.arsenal", name = "arsenal-permission", version.ref = "arsenal" }
 arsenal-automation = { group = "dev.killua.arsenal", name = "arsenal-automation", version.ref = "arsenal" }
+arsenal-appmanager = { group = "dev.killua.arsenal", name = "arsenal-appmanager", version.ref = "arsenal" }
 arsenal-navigation = { group = "dev.killua.arsenal", name = "arsenal-navigation", version.ref = "arsenal" }
 arsenal-navigation-annotations = { group = "dev.killua.arsenal", name = "arsenal-navigation-annotations", version.ref = "arsenal" }
 arsenal-navigation-processor = { group = "dev.killua.arsenal", name = "arsenal-navigation-processor", version.ref = "arsenal" }

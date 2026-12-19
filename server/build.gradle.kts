@@ -25,4 +25,5 @@ kotlin {
 
 dependencies {
     implementation(project(":core:ipc"))
+    testImplementation(libs.junit)
 }

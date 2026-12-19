@@ -35,9 +35,13 @@ class RuleFilePublisher @Inject constructor(
             combine(shell.access, settings.flow(AppSettings.defaultLocation)) { access, location -> access to location }
                 .filter { (access, _) -> access == RootAccess.Granted }
                 .distinctUntilChanged()
-                .collect { (_, location) ->
-                    val all = rules.observeAll(userId).first().map { it.toParcel(location) }
-                    if (!files.replaceAll(userId, all)) ArsenalLog.w(TAG, "could not publish ${all.size} rules")
+                .collect {
+                    val published = files.replaceAll(userId) {
+                        val all = rules.observeAll(userId).first()
+                        val location = settings.get(AppSettings.defaultLocation)
+                        all.map { it.toParcel(location) }
+                    }
+                    if (!published) ArsenalLog.w(TAG, "could not publish rules for user $userId")
                 }
         }
     }

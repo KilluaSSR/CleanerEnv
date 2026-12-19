@@ -1,11 +1,12 @@
 package killua.dev.cleaner.ipc;
 
 import killua.dev.cleaner.ipc.FileEntryParcel;
-import killua.dev.cleaner.ipc.FileEventParcel;
+import killua.dev.cleaner.ipc.IFileEventPages;
+import killua.dev.cleaner.ipc.IMediaPages;
 import killua.dev.cleaner.ipc.IFileEventListener;
 import killua.dev.cleaner.ipc.MountRecordParcel;
 import killua.dev.cleaner.ipc.ServerStatusParcel;
-import killua.dev.cleaner.ipc.WatchEventParcel;
+import killua.dev.cleaner.ipc.IWatchEventPages;
 
 interface IIsolationDaemon {
 
@@ -23,7 +24,7 @@ interface IIsolationDaemon {
 
     List<FileEntryParcel> analyzeIsolated(String packageName, int userId) = 21;
 
-    List<FileEntryParcel> listIsolatedMedia(String packageName, int userId) = 22;
+    IMediaPages listIsolatedMedia(String packageName, int userId) = 22;
 
     ParcelFileDescriptor openIsolated(String packageName, int userId, String subPath) = 23;
 
@@ -33,7 +34,7 @@ interface IIsolationDaemon {
 
     void setMonitorEnabled(boolean enabled) = 30;
 
-    List<FileEventParcel> queryFileEvents(String packageName, int userId) = 31;
+    IFileEventPages queryFileEvents(String packageName, int userId) = 31;
 
     void clearFileEvents(String packageName, int userId) = 32;
 
@@ -43,11 +44,11 @@ interface IIsolationDaemon {
 
     void setAutoStart(boolean enabled) = 35;
 
-    List<FileEventParcel> latestFileEvents(int userId) = 36;
+    IFileEventPages latestFileEvents(int userId) = 36;
 
     void reloadWatches(int userId) = 40;
 
-    List<WatchEventParcel> queryWatchEvents(String ruleId, int userId, int limit) = 41;
+    IWatchEventPages queryWatchEvents(String ruleId, int userId) = 41;
 
     void clearWatchEvents(String ruleId, int userId) = 42;
 

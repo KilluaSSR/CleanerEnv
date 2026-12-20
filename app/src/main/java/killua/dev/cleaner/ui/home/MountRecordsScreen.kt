@@ -41,6 +41,9 @@ import killua.dev.arsenal.core.mvvm.UiEffect
 import killua.dev.arsenal.core.mvvm.UiIntent
 import killua.dev.arsenal.core.mvvm.UiState
 import killua.dev.arsenal.core.state.DataState
+import killua.dev.arsenal.core.transition.LocalSharedTransitionController
+import killua.dev.arsenal.core.transition.SharedElementKey
+import killua.dev.arsenal.core.transition.arsenalSharedTextBounds
 import killua.dev.arsenal.material.ArsenalTokens
 import killua.dev.arsenal.material.templates.basics.ArsenalGroupHeader
 import killua.dev.arsenal.material.templates.basics.EmptyView
@@ -145,7 +148,12 @@ private fun MountList(records: List<MountRecord>, padding: PaddingValues, onOpen
             }
         }
         itemsIndexed(records, key = { index, record -> "${record.occurredAtMs}-${record.pid}-$index" }) { index, record ->
-            MountRow(record, groupedItemShape(itemPosition(index, records.size))) { onOpen(record.packageName) }
+            val discriminator = "${record.occurredAtMs}-${record.pid}-$index"
+            MountRow(
+                record = record,
+                shape = groupedItemShape(itemPosition(index, records.size)),
+                discriminator = discriminator,
+            ) { onOpen(record.packageName) }
         }
     }
 }
@@ -167,8 +175,17 @@ internal fun MountPills(succeeded: Int, failed: Int) {
 }
 
 @Composable
-private fun MountRow(record: MountRecord, shape: Shape, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = shape, color = ArsenalTokens.colors.surfaceBright, modifier = Modifier.fillMaxWidth()) {
+private fun MountRow(record: MountRecord, shape: Shape, discriminator: String, onClick: () -> Unit) {
+    val controller = LocalSharedTransitionController.current
+    Surface(
+        onClick = {
+            controller.open(record.packageName, discriminator)
+            onClick()
+        },
+        shape = shape,
+        color = ArsenalTokens.colors.surfaceBright,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
             modifier = Modifier
                 .heightIn(min = 72.dp)
@@ -178,7 +195,18 @@ private fun MountRow(record: MountRecord, shape: Shape, onClick: () -> Unit) {
         ) {
             MountAppIcon(record)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs)) {
-                Text(rememberAppLabel(record.packageName), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(
+                    text = rememberAppLabel(record.packageName),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    modifier = Modifier.arsenalSharedTextBounds(
+                        SharedElementKey(
+                            id = record.packageName,
+                            part = SharedElementKey.Part.Title,
+                            discriminator = discriminator,
+                        ),
+                    ),
+                )
                 Text(
                     text = if (record.success) {
                         stringResource(R.string.mount_success, record.pid)

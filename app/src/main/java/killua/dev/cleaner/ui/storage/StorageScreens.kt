@@ -45,6 +45,9 @@ import killua.dev.arsenal.core.paging.ArsenalLazyPagingVerticalGrid
 import killua.dev.arsenal.material.templates.DefaultLoadMoreIndicator
 import killua.dev.cleaner.ui.components.RetryLoad
 import killua.dev.arsenal.core.state.DataState
+import killua.dev.arsenal.core.transition.LocalSharedTransitionController
+import killua.dev.arsenal.core.transition.SharedElementKey
+import killua.dev.arsenal.core.transition.arsenalSharedTextBounds
 import killua.dev.arsenal.material.ArsenalTokens
 import killua.dev.arsenal.material.components.loadingindicator.ArsenalLinearWavyProgressIndicator
 import killua.dev.arsenal.material.templates.basics.EmptyView
@@ -96,12 +99,21 @@ fun IsolatedBrowserScreen(backStackEntry: NavBackStackEntry) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BackHandler(enabled = state.path.isNotEmpty()) { viewModel.dispatch(StorageIntent.Up) }
 
+    val controller = LocalSharedTransitionController.current
+
     ArsenalDetailScaffold(backContentDescription = stringResource(R.string.action_back), 
         title = state.path.lastOrNull() ?: stringResource(R.string.browser_title),
         subtitle = if (state.path.isEmpty()) {
             rememberAppLabel(state.packageName)
         } else {
             stringResource(R.string.browser_path, state.subPath)
+        },
+        subtitleModifier = if (state.path.isEmpty()) {
+            Modifier.arsenalSharedTextBounds(
+                controller.keyFor(state.packageName, SharedElementKey.Part.Title),
+            )
+        } else {
+            Modifier
         },
         onBack = { viewModel.dispatch(StorageIntent.Up) },
     ) { padding ->
@@ -166,9 +178,14 @@ fun GalleryScreen(backStackEntry: NavBackStackEntry) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val media = viewModel.media.collectAsLazyPagingItems()
 
+    val controller = LocalSharedTransitionController.current
+
     ArsenalDetailScaffold(backContentDescription = stringResource(R.string.action_back), 
         title = stringResource(R.string.gallery_title),
         subtitle = rememberAppLabel(state.packageName),
+        subtitleModifier = Modifier.arsenalSharedTextBounds(
+            controller.keyFor(state.packageName, SharedElementKey.Part.Title),
+        ),
         onBack = { viewModel.dispatch(StorageIntent.Back) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -237,6 +254,7 @@ fun FolderAnalysisScreen(backStackEntry: NavBackStackEntry) {
                     packageName = state.packageName,
                     label = rememberAppLabel(state.packageName),
                     modifier = Modifier.padding(bottom = ArsenalTokens.spacing.md),
+                    sharedTransitionId = state.packageName,
                 ) {
                     Pill(text = stringResource(R.string.analysis_title), modifier = Modifier.padding(top = ArsenalTokens.spacing.xs))
                     if (entries is DataState.Success) {

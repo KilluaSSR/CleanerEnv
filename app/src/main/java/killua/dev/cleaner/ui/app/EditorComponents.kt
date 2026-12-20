@@ -77,7 +77,12 @@ fun RuleListEditor(
             verticalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs),
         ) {
             item(key = "header") {
-                AppHeader(packageName = packageName, label = label, modifier = Modifier.padding(bottom = ArsenalTokens.spacing.sm)) {
+                AppHeader(
+                    packageName = packageName,
+                    label = label,
+                    modifier = Modifier.padding(bottom = ArsenalTokens.spacing.sm),
+                    sharedTransitionId = packageName,
+                ) {
                     Pill(text = title, modifier = Modifier.padding(top = ArsenalTokens.spacing.xs))
                 }
             }

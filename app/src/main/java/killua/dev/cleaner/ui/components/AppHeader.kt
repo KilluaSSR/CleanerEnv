@@ -11,7 +11,14 @@ fun AppHeader(
     packageName: String,
     label: String,
     modifier: Modifier = Modifier,
+    sharedTransitionId: Any? = null,
     details: @Composable ColumnScope.() -> Unit = {},
 ) {
-    ArsenalAppHeader(packageName = packageName, label = label, modifier = modifier, details = details)
+    ArsenalAppHeader(
+        packageName = packageName,
+        label = label,
+        modifier = modifier,
+        sharedTransitionId = sharedTransitionId,
+        details = details,
+    )
 }

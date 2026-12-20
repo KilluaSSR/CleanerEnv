@@ -160,7 +160,11 @@ private fun OverflowMenu(onIntent: (AppRuleIntent) -> Unit) {
 
 @Composable
 private fun ConfigHeader(app: AppEntry?, packageName: String) {
-    AppHeader(packageName = packageName, label = app?.label ?: packageName) {
+    AppHeader(
+        packageName = packageName,
+        label = app?.label ?: packageName,
+        sharedTransitionId = packageName,
+    ) {
         if (app != null) {
             Text(
                 text = stringResource(R.string.config_version, app.versionName, app.versionCode),

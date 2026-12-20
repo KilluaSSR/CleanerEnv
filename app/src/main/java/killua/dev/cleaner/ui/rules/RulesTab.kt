@@ -142,6 +142,7 @@ private fun AppList(apps: List<AppEntry>, onOpen: (String) -> Unit) {
             packageName = { it.packageName },
             label = { it.label },
             onClick = { onOpen(it.packageName) },
+            sharedTransitionId = { it.packageName },
             supporting = { app ->
                 Text(
                     text = stringResource(R.string.rules_app_summary, app.versionName, app.targetSdk),

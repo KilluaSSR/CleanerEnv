@@ -51,6 +51,9 @@ import killua.dev.arsenal.core.mvvm.UiEffect
 import killua.dev.arsenal.core.mvvm.UiIntent
 import killua.dev.arsenal.core.mvvm.UiState
 import killua.dev.arsenal.core.overlay.OverlayController
+import killua.dev.arsenal.core.transition.LocalSharedTransitionController
+import killua.dev.arsenal.core.transition.SharedElementKey
+import killua.dev.arsenal.core.transition.arsenalSharedTextBounds
 import killua.dev.arsenal.data.settings.SettingsStore
 import killua.dev.arsenal.material.ArsenalTokens
 import killua.dev.arsenal.material.templates.basics.EmptyView
@@ -213,7 +216,16 @@ fun FileMonitorScreen(backStackEntry: NavBackStackEntry) {
 
 @Composable
 private fun MonitoredAppRow(latest: FileEvent, shape: Shape, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = shape, color = ArsenalTokens.colors.surfaceBright, modifier = modifier.fillMaxWidth()) {
+    val controller = LocalSharedTransitionController.current
+    Surface(
+        onClick = {
+            controller.open(latest.packageName)
+            onClick()
+        },
+        shape = shape,
+        color = ArsenalTokens.colors.surfaceBright,
+        modifier = modifier.fillMaxWidth(),
+    ) {
         Row(
             modifier = Modifier
                 .heightIn(min = 72.dp)
@@ -223,7 +235,14 @@ private fun MonitoredAppRow(latest: FileEvent, shape: Shape, modifier: Modifier 
         ) {
             AppIcon(latest.packageName, size = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ArsenalTokens.spacing.xs)) {
-                Text(rememberAppLabel(latest.packageName), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(
+                    text = rememberAppLabel(latest.packageName),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    modifier = Modifier.arsenalSharedTextBounds(
+                        SharedElementKey(latest.packageName, SharedElementKey.Part.Title),
+                    ),
+                )
                 Text(
                     text = stringResource(R.string.history_app_latest, stringResource(latest.type.labelRes()), latest.subPath),
                     style = MaterialTheme.typography.bodySmall,
@@ -323,6 +342,7 @@ fun FileHistoryScreen(backStackEntry: NavBackStackEntry) {
                     packageName = state.packageName,
                     label = rememberAppLabel(state.packageName),
                     modifier = Modifier.padding(bottom = ArsenalTokens.spacing.md),
+                    sharedTransitionId = state.packageName,
                 ) {
                     if (state.daemonOnline && events.itemCount > 0) {
                         val complete = events.loadState.prepend.endOfPaginationReached &&

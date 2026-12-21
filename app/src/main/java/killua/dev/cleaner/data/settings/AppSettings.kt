@@ -16,7 +16,7 @@ object AppSettings {
 
     val fileMonitor = boolSetting("file_monitor", default = false)
 
-    val autoStartServer = boolSetting("auto_start_server", default = false)
+    val autoStartServer = boolSetting("auto_start_server", default = true)
 
     val rulesScope = enumSetting("rules_scope", AppScope.UserOnly)
     val rulesShowDisabled = boolSetting("rules_show_disabled", default = false)

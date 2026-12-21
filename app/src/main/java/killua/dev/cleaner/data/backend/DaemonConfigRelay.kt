@@ -21,10 +21,12 @@ class DaemonConfigRelay @Inject constructor(
     fun start() {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
+            settings.awaitLoaded()
             combine(daemonLink.server, settings.flow(AppSettings.fileMonitor)) { server, enabled -> server to enabled }
                 .collect { (server, enabled) -> if (server != null) daemonLink.call { it.setMonitorEnabled(enabled) } }
         }
         scope.launch {
+            settings.awaitLoaded()
             combine(daemonLink.server, settings.flow(AppSettings.autoStartServer)) { server, enabled -> server to enabled }
                 .collect { (server, enabled) -> if (server != null) daemonLink.call { it.setAutoStart(enabled) } }
         }

@@ -41,8 +41,10 @@ import androidx.compose.material.icons.rounded.Upgrade
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -62,7 +64,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import killua.dev.arsenal.material.ArsenalTokens
-import killua.dev.arsenal.material.components.loadingindicator.ArsenalLoadingIndicator
 import killua.dev.arsenal.material.templates.basics.ArsenalGroupHeader
 import killua.dev.arsenal.material.templates.basics.ArsenalRowGroup
 import killua.dev.arsenal.material.templates.basics.ArsenalRowSlot
@@ -104,6 +105,7 @@ fun HomeTab() {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun UpdatePill(
     version: String,
@@ -144,7 +146,7 @@ private fun UpdatePill(
                 enter = fadeIn() + expandHorizontally(),
                 exit = fadeOut() + shrinkHorizontally(),
             ) {
-                ArsenalLoadingIndicator(
+                LoadingIndicator(
                     modifier = Modifier.padding(end = ArsenalTokens.spacing.xs).size(16.dp),
                     color = content,
                 )
@@ -196,6 +198,7 @@ private fun ModuleStatus.visual(): StatusVisual {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatusCard(status: ModuleStatus, busy: Boolean, onIntent: (HomeIntent) -> Unit) {
     val visual = status.visual()
@@ -215,7 +218,7 @@ private fun StatusCard(status: ModuleStatus, busy: Boolean, onIntent: (HomeInten
                 Crossfade(targetState = status == ModuleStatus.Checking || busy, label = "statusBusy") { loading ->
                     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                         if (loading) {
-                            ArsenalLoadingIndicator(modifier = Modifier.size(40.dp), color = content)
+                            LoadingIndicator(modifier = Modifier.size(40.dp), color = content)
                         } else {
                             Crossfade(targetState = visual.icon, label = "statusIcon") { icon ->
                                 Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp))

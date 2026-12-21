@@ -1,6 +1,5 @@
 package killua.dev.cleaner.data.backend
 
-import killua.dev.cleaner.domain.model.RootAccess
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.cleaner.ipc.RuleFileCodec
 import killua.dev.cleaner.ipc.RuleParcel
@@ -12,7 +11,7 @@ import javax.inject.Singleton
 @Singleton
 class RuleFileWriter internal constructor(private val writeScript: suspend (String) -> Boolean) {
     @Inject constructor(shell: RootShell) : this({ script ->
-        shell.access.value == RootAccess.Granted && shell.run(script).isSuccess
+        shell.ensureAccess() && shell.run(script).isSuccess
     })
 
     // Acquire before touching Room so a delayed snapshot cannot overwrite a newer save.

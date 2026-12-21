@@ -24,6 +24,7 @@ class RuleFilePublisher @Inject constructor(
     fun start() {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
+            settings.awaitLoaded()
             publishSnapshots(
                 userId, shell.access, settings.flow(AppSettings.defaultLocation),
                 rules.pendingPublications, rules::publish,

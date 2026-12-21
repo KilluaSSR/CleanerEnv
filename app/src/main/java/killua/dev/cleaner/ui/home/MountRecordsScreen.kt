@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -137,6 +138,14 @@ fun MountRecordsScreen(backStackEntry: NavBackStackEntry) {
 @Composable
 private fun MountList(records: List<MountRecord>, padding: PaddingValues, onOpen: (String) -> Unit) {
     val failures = records.count { !it.success }
+    // New records prepend on refresh. Only indistinguishable events need an occurrence suffix.
+    val rowIds = remember(records) {
+        val counts = mutableMapOf<String, Int>()
+        records.map { record ->
+            val id = "${record.packageName}:${record.uid}:${record.pid}:${record.occurredAtMs}"
+            "$id:${counts.merge(id, 1, Int::plus)}"
+        }
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = padding + PaddingValues(start = ArsenalTokens.spacing.md, end = ArsenalTokens.spacing.md, bottom = ArsenalTokens.spacing.lg),
@@ -147,12 +156,11 @@ private fun MountList(records: List<MountRecord>, padding: PaddingValues, onOpen
                 MountPills(succeeded = records.size - failures, failed = failures)
             }
         }
-        itemsIndexed(records, key = { index, record -> "${record.occurredAtMs}-${record.pid}-$index" }) { index, record ->
-            val discriminator = "${record.occurredAtMs}-${record.pid}-$index"
+        itemsIndexed(records, key = { index, _ -> rowIds[index] }) { index, record ->
             MountRow(
                 record = record,
                 shape = groupedItemShape(itemPosition(index, records.size)),
-                discriminator = discriminator,
+                discriminator = rowIds[index],
             ) { onOpen(record.packageName) }
         }
     }

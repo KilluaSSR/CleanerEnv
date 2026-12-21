@@ -7,7 +7,6 @@ import android.os.IBinder
 import android.os.RemoteException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import killua.dev.arsenal.logging.ArsenalLog
-import killua.dev.cleaner.domain.model.RootAccess
 import killua.dev.cleaner.ipc.IIsolationDaemon
 import killua.dev.cleaner.ipc.IpcConstants
 import killua.dev.arsenal.core.coroutine.DispatcherProvider
@@ -55,13 +54,22 @@ class ServerConnection @Inject constructor(
     }
 
     suspend fun ensure(): IIsolationDaemon? {
-        alive()?.let { return it }
+        alive()?.let {
+            shell.ensureAccess()
+            return it
+        }
         return connectLock.withLock {
-            alive()?.let { return@withLock it }
-            if (requestBinder()) await(REQUEST_TIMEOUT_MS)?.let { return@withLock it }
-            if (shell.access.value != RootAccess.Granted && shell.requestAccess() != RootAccess.Granted) {
-                return@withLock null
+            alive()?.let {
+                shell.ensureAccess()
+                return@withLock it
             }
+            if (requestBinder()) {
+                await(REQUEST_TIMEOUT_MS)?.let {
+                    shell.ensureAccess()
+                    return@withLock it
+                }
+            }
+            if (!shell.ensureAccess()) return@withLock null
             if (!start()) return@withLock null
             await(START_TIMEOUT_MS)
         }

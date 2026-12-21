@@ -7,6 +7,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -27,6 +29,8 @@ class RootShell @Inject constructor(private val dispatchers: DispatcherProvider)
 
     private val _access = MutableStateFlow(RootAccess.Unknown)
     val access: StateFlow<RootAccess> = _access.asStateFlow()
+
+    private val accessLock = Mutex()
 
     suspend fun run(script: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): ShellResult = withContext(dispatchers.io) {
         val process = try {
@@ -54,7 +58,16 @@ class RootShell @Inject constructor(private val dispatchers: DispatcherProvider)
         }
     }
 
-    suspend fun requestAccess(): RootAccess {
+    suspend fun ensureAccess(): Boolean = accessLock.withLock {
+        if (_access.value == RootAccess.Granted) return@withLock true
+        probeAccess() == RootAccess.Granted
+    }
+
+    suspend fun requestAccess(): RootAccess = accessLock.withLock {
+        probeAccess()
+    }
+
+    private suspend fun probeAccess(): RootAccess {
         val result = run("id -u", ACCESS_TIMEOUT_MS)
         val access = if (result.isSuccess && result.stdout.trim() == "0") RootAccess.Granted else RootAccess.Denied
         _access.value = access

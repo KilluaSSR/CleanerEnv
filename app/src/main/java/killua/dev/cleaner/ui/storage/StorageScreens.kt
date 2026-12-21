@@ -22,7 +22,9 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.HideImage
 import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,7 +51,6 @@ import killua.dev.arsenal.core.transition.LocalSharedTransitionController
 import killua.dev.arsenal.core.transition.SharedElementKey
 import killua.dev.arsenal.core.transition.arsenalSharedTextBounds
 import killua.dev.arsenal.material.ArsenalTokens
-import killua.dev.arsenal.material.components.loadingindicator.ArsenalLinearWavyProgressIndicator
 import killua.dev.arsenal.material.templates.basics.EmptyView
 import killua.dev.arsenal.material.templates.basics.LoadingView
 import killua.dev.arsenal.material.templates.basics.stateItem
@@ -278,6 +279,7 @@ fun FolderAnalysisScreen(backStackEntry: NavBackStackEntry) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AnalysisRow(entry: FileEntry, total: Long, shape: Shape) {
     Surface(shape = shape, color = ArsenalTokens.colors.surfaceBright) {
@@ -293,7 +295,7 @@ private fun AnalysisRow(entry: FileEntry, total: Long, shape: Shape) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            ArsenalLinearWavyProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { entry.size.toFloat() / total },
                 modifier = Modifier.fillMaxWidth(),
             )

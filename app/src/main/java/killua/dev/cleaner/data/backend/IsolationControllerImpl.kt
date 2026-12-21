@@ -124,8 +124,7 @@ class IsolationControllerImpl @Inject constructor(
         return result.isSuccess
     }
 
-    private suspend fun ensureRoot(): Boolean =
-        shell.access.value == RootAccess.Granted || shell.requestAccess() == RootAccess.Granted
+    private suspend fun ensureRoot(): Boolean = shell.ensureAccess()
 
     override suspend fun reboot() {
         shell.run(REBOOT_SCRIPT)
